@@ -64,15 +64,16 @@
 <text x="1096" y="778" font-family="Consolas, monospace" font-size="16" font-weight="normal" text-anchor="start" fill="black">models.py</text>
 <text x="1096" y="802" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">Django ORM</text>
 <text x="1096" y="826" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">Драйвер psycopg 3</text>
-<polyline points="290,305 320,305 320,228 385,228" fill="none" stroke="black" stroke-width="1.5"/>
+<polyline points="165,255 165,228 385,228" fill="none" stroke="black" stroke-width="1.5"/>
 <polygon points="385,228 376.0,224.0 376.0,232.0" fill="black"/>
-<text x="54" y="219" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">HTTP-запрос</text>
+<text x="198" y="216" font-family="Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="black">HTTP GET / POST</text>
 <polyline points="385,252 333,252 333,415 290,415" fill="none" stroke="black" stroke-width="1.5"/>
 <polygon points="290,415 299.0,419.0 299.0,411.0" fill="black"/>
-<text x="56" y="243" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">HTTP-ответ</text>
+<text x="325" y="350" transform="rotate(-90 325 350)" font-family="Arial, sans-serif" font-size="14" text-anchor="middle" fill="black">HTTP-ответ</text>
 <polyline points="835,273 835,325" fill="none" stroke="black" stroke-width="1.5"/>
 <polygon points="835,325 839.0,316.0 831.0,316.0" fill="black"/>
 <polygon points="835,273 831.0,282.0 839.0,282.0" fill="black"/>
+<text x="853" y="305" font-family="Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="black">вызов Django / ответ</text>
 <polyline points="510,425 510,480" fill="none" stroke="black" stroke-width="1.5"/>
 <polygon points="510,480 514.0,471.0 506.0,471.0" fill="black"/>
 <polygon points="510,425 506.0,434.0 514.0,434.0" fill="black"/>
@@ -82,25 +83,27 @@
 <polyline points="1182,425 1182,480" fill="none" stroke="black" stroke-width="1.5"/>
 <polygon points="1182,480 1186.0,471.0 1178.0,471.0" fill="black"/>
 <polygon points="1182,425 1178.0,434.0 1186.0,434.0" fill="black"/>
-<text x="400" y="457" font-family="Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="black">данные форм</text>
-<text x="878" y="457" font-family="Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="black">команды</text>
-<text x="1113" y="457" font-family="Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="black">рендеринг</text>
+<text x="395" y="457" font-family="Arial, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="black">значения / ошибки</text>
+<text x="878" y="457" font-family="Arial, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="black">команда / результат</text>
+<text x="1067" y="457" font-family="Arial, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="black">контекст / HTML</text>
 <polyline points="900,645 900,710" fill="none" stroke="black" stroke-width="1.5"/>
 <polygon points="900,710 904.0,701.0 896.0,701.0" fill="black"/>
 <polygon points="900,645 896.0,654.0 904.0,654.0" fill="black"/>
-<text x="910" y="683" font-family="Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="black">данные / результат</text>
+<text x="910" y="683" font-family="Arial, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="black">данные / рейтинг</text>
 <polyline points="775,645 775,680 510,680 510,710" fill="none" stroke="black" stroke-width="1.5"/>
 <polygon points="510,710 514.0,701.0 506.0,701.0" fill="black"/>
-<text x="400" y="665" font-family="Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="black">синхронный вызов</text>
+<text x="530" y="670" font-family="Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="black">синхронное событие</text>
 <polyline points="1030,600 1055,600 1055,767 1080,767" fill="none" stroke="black" stroke-width="1.5"/>
 <polygon points="1080,767 1071.0,763.0 1071.0,771.0" fill="black"/>
 <polygon points="1030,600 1039.0,604.0 1039.0,596.0" fill="black"/>
+<text x="1048" y="684" transform="rotate(-90 1048 684)" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="black">загрузка / сохранение</text>
 <polyline points="1285,386 1306,386 1306,734 1285,734" fill="none" stroke="black" stroke-width="1.5"/>
 <polygon points="1285,734 1294.0,738.0 1294.0,730.0" fill="black"/>
 <polygon points="1285,386 1294.0,390.0 1294.0,382.0" fill="black"/>
-<text x="1288" y="681" font-family="Arial, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="black">CRUD</text>
+<text x="1321" y="560" transform="rotate(-90 1321 560)" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="black">чтение / изменение данных</text>
 <polyline points="640,792 661,792 661,867 1180,867 1180,845" fill="none" stroke="black" stroke-width="1.5"/>
 <polygon points="1180,845 1176.0,854.0 1184.0,854.0" fill="black"/>
+<text x="815" y="859" font-family="Arial, sans-serif" font-size="13" font-weight="normal" text-anchor="start" fill="black">запись AuditEvent</text>
 <text x="710" y="883" font-family="Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="black">AuditEvent и Calculation сохраняются одной транзакцией</text>
 <rect x="1370" y="255" width="270" height="562" fill="white" stroke="black" stroke-width="1.5"/>
 <text x="1386" y="284" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">PostgreSQL 16</text>
@@ -121,6 +124,8 @@
 <polyline points="1285,792 1370,792" fill="none" stroke="black" stroke-width="1.5"/>
 <polygon points="1370,792 1361.0,788.0 1361.0,796.0" fill="black"/>
 <polygon points="1285,792 1294.0,796.0 1294.0,788.0" fill="black"/>
+<rect x="1286.37890625" y="763" width="82.2421875" height="18" fill="white"/>
+<text x="1327.5" y="778" font-family="Arial, sans-serif" font-size="12" font-weight="normal" text-anchor="middle" fill="black">SQL / данные</text>
 <text x="1340" y="845" font-family="Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="start" fill="black">Каталог локального кластера</text>
 <text x="1340" y="868" font-family="Consolas, monospace" font-size="14" font-weight="normal" text-anchor="start" fill="black">%LOCALAPPDATA%/</text>
 <text x="1340" y="889" font-family="Consolas, monospace" font-size="14" font-weight="normal" text-anchor="start" fill="black">PVZSelectionService/postgres</text>
