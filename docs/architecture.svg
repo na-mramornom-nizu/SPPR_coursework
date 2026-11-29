@@ -3,7 +3,7 @@
 <desc>Компоненты Django-сервиса, HTTP-адреса, PostgreSQL и путь выполнения расчёта PROMETHEE II.</desc>
 <rect width="100%" height="100%" fill="white"/>
 <text x="40" y="49" font-family="Arial, sans-serif" font-size="31" font-weight="bold" text-anchor="start" fill="black">Архитектура сервиса «Мой пункт»</text>
-<text x="40" y="82" font-family="Arial, sans-serif" font-size="18" font-weight="normal" text-anchor="start" fill="black">Локальный запуск для защиты  ·  Python / Django / PostgreSQL  ·  метод PROMETHEE II</text>
+<text x="40" y="82" font-family="Arial, sans-serif" font-size="18" font-weight="normal" text-anchor="start" fill="black">Стек: Python/Django/PostgreSQL, метод многокритериальной оптимизации PROMETHEE II</text>
 <polyline points="40,103 1640,103" fill="none" stroke="black" stroke-width="1"/>
 <rect x="345" y="140" width="980" height="750" fill="white" stroke="black" stroke-width="1.2" stroke-dasharray="6 4"/>
 <text x="370" y="168" font-family="Arial, sans-serif" font-size="21" font-weight="bold" text-anchor="start" fill="black">Приложение · один Python-процесс</text>
