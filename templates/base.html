@@ -1,0 +1,47 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" type="image/svg+xml" href="{% static 'selection/favicon.svg' %}">
+  <title>{% block title %}Помещения для ПВЗ{% endblock %} · Мой пункт</title>
+  <link rel="stylesheet" href="{% static 'selection/app.css' %}">
+  <script defer src="{% static 'selection/app.js' %}"></script>
+</head>
+<body class="{% if not user.is_authenticated %}auth-body{% endif %}">
+<a class="skip-link" href="#main">К содержанию</a>
+{% if user.is_authenticated %}
+<header class="app-header">
+  <div class="header-inner">
+    <a class="brand" href="{% url 'selection:dashboard' %}" aria-label="Мой пункт — главная страница">
+      <svg class="brand-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.5"/></svg>
+      <span>Мой пункт</span>
+    </a>
+    <nav class="main-nav" aria-label="Основная навигация">
+      <a href="{% url 'selection:dashboard' %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>Главная страница</a>
+      <a href="{% url 'selection:premises' %}" {% if 'premise' in request.resolver_match.url_name %}aria-current="page"{% endif %}>Помещения</a>
+      <a href="{% url 'selection:scenarios' %}" {% if 'scenario' in request.resolver_match.url_name %}aria-current="page"{% endif %}>Сценарии</a>
+      <a href="{% url 'selection:results' %}" {% if 'result' in request.resolver_match.url_name %}aria-current="page"{% endif %}>Расчёты</a>
+    </nav>
+    <div class="header-account">
+      <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+      <span class="account-name">{{ user.username }}</span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="logout">Выйти</button></form>
+    </div>
+  </div>
+</header>
+{% endif %}
+<div class="app-shell">
+  <main id="main" class="main-content" tabindex="-1">
+    {% if messages %}
+      <div class="messages" aria-live="polite">
+        {% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

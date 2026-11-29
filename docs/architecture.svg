@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1190" viewBox="0 0 1680 1190">
+<title>Архитектура сервиса «Мой пункт»</title>
+<desc>Компоненты Django-сервиса, HTTP-адреса, PostgreSQL и путь выполнения расчёта PROMETHEE II.</desc>
+<rect width="100%" height="100%" fill="white"/>
+<text x="40" y="49" font-family="Arial, sans-serif" font-size="31" font-weight="bold" text-anchor="start" fill="black">Архитектура сервиса «Мой пункт»</text>
+<text x="40" y="82" font-family="Arial, sans-serif" font-size="18" font-weight="normal" text-anchor="start" fill="black">Локальный запуск для защиты  ·  Python / Django / PostgreSQL  ·  метод PROMETHEE II</text>
+<polyline points="40,103 1640,103" fill="none" stroke="black" stroke-width="1"/>
+<rect x="345" y="140" width="980" height="750" fill="white" stroke="black" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text x="370" y="168" font-family="Arial, sans-serif" font-size="21" font-weight="bold" text-anchor="start" fill="black">Приложение · один Python-процесс</text>
+<text x="1104" y="168" font-family="Consolas, monospace" font-size="16" font-weight="normal" text-anchor="start" fill="black">config + selection</text>
+<rect x="40" y="255" width="250" height="190" fill="white" stroke="black" stroke-width="1.5"/>
+<text x="56" y="284" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">Браузер пользователя</text>
+<polyline points="40,297 290,297" fill="none" stroke="black" stroke-width="1"/>
+<text x="56" y="323" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">Вход и регистрация</text>
+<text x="56" y="347" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">Помещения и сценарии</text>
+<text x="56" y="371" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">Рейтинг, сравнение, CSV</text>
+<text x="56" y="395" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">Сессионная cookie</text>
+<text x="40" y="479" font-family="Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="start" fill="black">Адрес демонстрации</text>
+<text x="40" y="505" font-family="Consolas, monospace" font-size="16" font-weight="normal" text-anchor="start" fill="black">http://127.0.0.1:8012</text>
+<text x="40" y="535" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">HTML, CSS и JavaScript</text>
+<text x="40" y="560" font-family="Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="black">Обработка форм через GET/POST</text>
+<rect x="385" y="195" width="900" height="78" fill="white" stroke="black" stroke-width="1.5"/>
+<text x="401" y="224" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">Waitress и WSGI</text>
+<polyline points="385,237 1285,237" fill="none" stroke="black" stroke-width="1"/>
+<text x="401" y="263" font-family="Consolas, monospace" font-size="16" font-weight="normal" text-anchor="start" fill="black">config/wsgi.py → application</text>
+<rect x="385" y="325" width="900" height="100" fill="white" stroke="black" stroke-width="1.5"/>
+<text x="401" y="354" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">Маршруты и обработчики запросов</text>
+<polyline points="385,367 1285,367" fill="none" stroke="black" stroke-width="1"/>
+<text x="401" y="393" font-family="Consolas, monospace" font-size="17" font-weight="normal" text-anchor="start" fill="black">config/urls.py → selection/urls.py → selection/views.py</text>
+<text x="401" y="417" font-family="Arial, sans-serif" font-size="17" font-weight="normal" text-anchor="start" fill="black">Django Auth и сессии · проверка owner · CSRF для форм</text>
+<rect x="385" y="480" width="255" height="115" fill="white" stroke="black" stroke-width="1.5"/>
+<text x="401" y="509" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">Проверка ввода</text>
+<polyline points="385,522 640,522" fill="none" stroke="black" stroke-width="1"/>
+<text x="401" y="548" font-family="Consolas, monospace" font-size="17" font-weight="normal" text-anchor="start" fill="black">forms.py</text>
+<text x="401" y="572" font-family="Consolas, monospace" font-size="17" font-weight="normal" text-anchor="start" fill="black">validators.py</text>
+<rect x="690" y="480" width="340" height="165" fill="white" stroke="black" stroke-width="1.5"/>
+<text x="706" y="509" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">Прикладные операции</text>
+<polyline points="690,522 1030,522" fill="none" stroke="black" stroke-width="1"/>
+<text x="706" y="548" font-family="Consolas, monospace" font-size="16" font-weight="normal" text-anchor="start" fill="black">services.py</text>
+<text x="706" y="572" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">Отбор по условиям сценария</text>
+<text x="706" y="596" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">Расчёт и сохранение снимков</text>
+<text x="706" y="620" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">Транзакция и блокировка строк</text>
+<rect x="1080" y="480" width="205" height="165" fill="white" stroke="black" stroke-width="1.5"/>
+<text x="1096" y="509" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">Представление</text>
+<polyline points="1080,522 1285,522" fill="none" stroke="black" stroke-width="1"/>
+<text x="1096" y="548" font-family="Consolas, monospace" font-size="15" font-weight="normal" text-anchor="start" fill="black">templates/</text>
+<text x="1096" y="572" font-family="Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="black">HTML-страницы</text>
+<text x="1096" y="596" font-family="Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="black">WhiteNoise · /static/</text>
+<text x="1096" y="620" font-family="Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="black">CSS, JS и иконки</text>
+<rect x="385" y="710" width="255" height="115" fill="white" stroke="black" stroke-width="1.5"/>
+<text x="401" y="739" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">События сервиса</text>
+<polyline points="385,752 640,752" fill="none" stroke="black" stroke-width="1"/>
+<text x="401" y="778" font-family="Consolas, monospace" font-size="17" font-weight="normal" text-anchor="start" fill="black">events.py</text>
+<text x="401" y="802" font-family="Arial, sans-serif" font-size="17" font-weight="normal" text-anchor="start" fill="black">Запись AuditEvent</text>
+<rect x="690" y="710" width="340" height="135" fill="white" stroke="black" stroke-width="1.5"/>
+<text x="706" y="739" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">Математическое ядро</text>
+<polyline points="690,752 1030,752" fill="none" stroke="black" stroke-width="1"/>
+<text x="706" y="778" font-family="Consolas, monospace" font-size="16" font-weight="normal" text-anchor="start" fill="black">domain.py</text>
+<text x="706" y="802" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">Попарные предпочтения π(a,b)</text>
+<text x="706" y="826" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">Потоки Φ+, Φ−, Φ и рейтинг</text>
+<rect x="1080" y="710" width="205" height="135" fill="white" stroke="black" stroke-width="1.5"/>
+<text x="1096" y="739" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">Модели и ORM</text>
+<polyline points="1080,752 1285,752" fill="none" stroke="black" stroke-width="1"/>
+<text x="1096" y="778" font-family="Consolas, monospace" font-size="16" font-weight="normal" text-anchor="start" fill="black">models.py</text>
+<text x="1096" y="802" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">Django ORM</text>
+<text x="1096" y="826" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">Драйвер psycopg 3</text>
+<polyline points="290,305 320,305 320,228 385,228" fill="none" stroke="black" stroke-width="1.5"/>
+<polygon points="385,228 376.0,224.0 376.0,232.0" fill="black"/>
+<text x="54" y="219" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">HTTP-запрос</text>
+<polyline points="385,252 333,252 333,415 290,415" fill="none" stroke="black" stroke-width="1.5"/>
+<polygon points="290,415 299.0,419.0 299.0,411.0" fill="black"/>
+<text x="56" y="243" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">HTTP-ответ</text>
+<polyline points="835,273 835,325" fill="none" stroke="black" stroke-width="1.5"/>
+<polygon points="835,325 839.0,316.0 831.0,316.0" fill="black"/>
+<polygon points="835,273 831.0,282.0 839.0,282.0" fill="black"/>
+<polyline points="510,425 510,480" fill="none" stroke="black" stroke-width="1.5"/>
+<polygon points="510,480 514.0,471.0 506.0,471.0" fill="black"/>
+<polygon points="510,425 506.0,434.0 514.0,434.0" fill="black"/>
+<polyline points="860,425 860,480" fill="none" stroke="black" stroke-width="1.5"/>
+<polygon points="860,480 864.0,471.0 856.0,471.0" fill="black"/>
+<polygon points="860,425 856.0,434.0 864.0,434.0" fill="black"/>
+<polyline points="1182,425 1182,480" fill="none" stroke="black" stroke-width="1.5"/>
+<polygon points="1182,480 1186.0,471.0 1178.0,471.0" fill="black"/>
+<polygon points="1182,425 1178.0,434.0 1186.0,434.0" fill="black"/>
+<text x="400" y="457" font-family="Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="black">данные форм</text>
+<text x="878" y="457" font-family="Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="black">команды</text>
+<text x="1113" y="457" font-family="Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="black">рендеринг</text>
+<polyline points="900,645 900,710" fill="none" stroke="black" stroke-width="1.5"/>
+<polygon points="900,710 904.0,701.0 896.0,701.0" fill="black"/>
+<polygon points="900,645 896.0,654.0 904.0,654.0" fill="black"/>
+<text x="910" y="683" font-family="Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="black">данные / результат</text>
+<polyline points="775,645 775,680 510,680 510,710" fill="none" stroke="black" stroke-width="1.5"/>
+<polygon points="510,710 514.0,701.0 506.0,701.0" fill="black"/>
+<text x="400" y="665" font-family="Arial, sans-serif" font-size="15" font-weight="normal" text-anchor="start" fill="black">синхронный вызов</text>
+<polyline points="1030,600 1055,600 1055,767 1080,767" fill="none" stroke="black" stroke-width="1.5"/>
+<polygon points="1080,767 1071.0,763.0 1071.0,771.0" fill="black"/>
+<polygon points="1030,600 1039.0,604.0 1039.0,596.0" fill="black"/>
+<polyline points="1285,386 1306,386 1306,734 1285,734" fill="none" stroke="black" stroke-width="1.5"/>
+<polygon points="1285,734 1294.0,738.0 1294.0,730.0" fill="black"/>
+<polygon points="1285,386 1294.0,390.0 1294.0,382.0" fill="black"/>
+<text x="1288" y="681" font-family="Arial, sans-serif" font-size="12" font-weight="normal" text-anchor="start" fill="black">CRUD</text>
+<polyline points="640,792 661,792 661,867 1180,867 1180,845" fill="none" stroke="black" stroke-width="1.5"/>
+<polygon points="1180,845 1176.0,854.0 1184.0,854.0" fill="black"/>
+<text x="710" y="883" font-family="Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="black">AuditEvent и Calculation сохраняются одной транзакцией</text>
+<rect x="1370" y="255" width="270" height="562" fill="white" stroke="black" stroke-width="1.5"/>
+<text x="1386" y="284" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">PostgreSQL 16</text>
+<polyline points="1370,297 1640,297" fill="none" stroke="black" stroke-width="1"/>
+<text x="1386" y="323" font-family="Consolas, monospace" font-size="18" font-weight="normal" text-anchor="start" fill="black">127.0.0.1:55432</text>
+<text x="1386" y="347" font-family="Arial, sans-serif" font-size="18" font-weight="normal" text-anchor="start" fill="black">База pvz</text>
+<polyline points="1370,376 1640,376" fill="none" stroke="black" stroke-width="1"/>
+<text x="1386" y="410" font-family="Arial, sans-serif" font-size="18" font-weight="bold" text-anchor="start" fill="black">User и сессии Django</text>
+<text x="1386" y="460" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">Premise</text>
+<text x="1386" y="488" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">адреса и показатели</text>
+<text x="1386" y="535" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">Scenario</text>
+<text x="1386" y="563" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">условия, веса, пороги q/p</text>
+<text x="1386" y="610" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">Calculation</text>
+<text x="1386" y="638" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">снимки данных и результат</text>
+<text x="1386" y="685" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">AuditEvent</text>
+<text x="1386" y="713" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">журнал событий</text>
+<text x="1386" y="783" font-family="Arial, sans-serif" font-size="16" font-weight="normal" text-anchor="start" fill="black">Связь записей с владельцем</text>
+<polyline points="1285,792 1370,792" fill="none" stroke="black" stroke-width="1.5"/>
+<polygon points="1370,792 1361.0,788.0 1361.0,796.0" fill="black"/>
+<polygon points="1285,792 1294.0,796.0 1294.0,788.0" fill="black"/>
+<text x="1340" y="845" font-family="Arial, sans-serif" font-size="16" font-weight="bold" text-anchor="start" fill="black">Каталог локального кластера</text>
+<text x="1340" y="868" font-family="Consolas, monospace" font-size="14" font-weight="normal" text-anchor="start" fill="black">%LOCALAPPDATA%/</text>
+<text x="1340" y="889" font-family="Consolas, monospace" font-size="14" font-weight="normal" text-anchor="start" fill="black">PVZSelectionService/postgres</text>
+<text x="40" y="937" font-family="Arial, sans-serif" font-size="23" font-weight="bold" text-anchor="start" fill="black">Путь одного расчёта</text>
+<rect x="40" y="964" width="285" height="104" fill="white" stroke="black" stroke-width="1.5"/>
+<text x="56" y="993" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">1  Запрос пользователя</text>
+<polyline points="40,1006 325,1006" fill="none" stroke="black" stroke-width="1"/>
+<text x="56" y="1032" font-family="Consolas, monospace" font-size="14" font-weight="normal" text-anchor="start" fill="black">POST /scenarios/&lt;id&gt;/calculate/</text>
+<text x="56" y="1056" font-family="Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="black">проверка входа и владельца</text>
+<polyline points="325,1016 365,1016" fill="none" stroke="black" stroke-width="1.5"/>
+<polygon points="365,1016 356.0,1012.0 356.0,1020.0" fill="black"/>
+<rect x="365" y="964" width="285" height="104" fill="white" stroke="black" stroke-width="1.5"/>
+<text x="381" y="993" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">2  Обязательный отбор</text>
+<polyline points="365,1006 650,1006" fill="none" stroke="black" stroke-width="1"/>
+<text x="381" y="1032" font-family="Consolas, monospace" font-size="14" font-weight="normal" text-anchor="start" fill="black">select_premises</text>
+<text x="381" y="1056" font-family="Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="black">условия и сопоставимость</text>
+<polyline points="650,1016 690,1016" fill="none" stroke="black" stroke-width="1.5"/>
+<polygon points="690,1016 681.0,1012.0 681.0,1020.0" fill="black"/>
+<rect x="690" y="964" width="285" height="104" fill="white" stroke="black" stroke-width="1.5"/>
+<text x="706" y="993" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">3  PROMETHEE II</text>
+<polyline points="690,1006 975,1006" fill="none" stroke="black" stroke-width="1"/>
+<text x="706" y="1032" font-family="Consolas, monospace" font-size="14" font-weight="normal" text-anchor="start" fill="black">calculate_promethee</text>
+<text x="706" y="1056" font-family="Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="black">матрица, потоки, рейтинг</text>
+<polyline points="975,1016 1015,1016" fill="none" stroke="black" stroke-width="1.5"/>
+<polygon points="1015,1016 1006.0,1012.0 1006.0,1020.0" fill="black"/>
+<rect x="1015" y="964" width="285" height="104" fill="white" stroke="black" stroke-width="1.5"/>
+<text x="1031" y="993" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">4  Сохранение</text>
+<polyline points="1015,1006 1300,1006" fill="none" stroke="black" stroke-width="1"/>
+<text x="1031" y="1032" font-family="Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="black">Calculation + AuditEvent</text>
+<text x="1031" y="1056" font-family="Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="black">снимки входных данных</text>
+<polyline points="1300,1016 1340,1016" fill="none" stroke="black" stroke-width="1.5"/>
+<polygon points="1340,1016 1331.0,1012.0 1331.0,1020.0" fill="black"/>
+<rect x="1340" y="964" width="285" height="104" fill="white" stroke="black" stroke-width="1.5"/>
+<text x="1356" y="993" font-family="Arial, sans-serif" font-size="19" font-weight="bold" text-anchor="start" fill="black">5  Экран результата</text>
+<polyline points="1340,1006 1625,1006" fill="none" stroke="black" stroke-width="1"/>
+<text x="1356" y="1032" font-family="Consolas, monospace" font-size="14" font-weight="normal" text-anchor="start" fill="black">GET /results/&lt;id&gt;/</text>
+<text x="1356" y="1056" font-family="Arial, sans-serif" font-size="14" font-weight="normal" text-anchor="start" fill="black">история, сравнение, CSV</text>
+<text x="40" y="1110" font-family="Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="start" fill="black">Основные страницы</text>
+<text x="245" y="1110" font-family="Consolas, monospace" font-size="17" font-weight="normal" text-anchor="start" fill="black">/accounts/login/   /premises/   /scenarios/   /results/   /health/</text>
+<text x="40" y="1144" font-family="Consolas, monospace" font-size="16" font-weight="normal" text-anchor="start" fill="black">Запуск    scripts/start.ps1 -Port 8012     →     PostgreSQL     →     migrate     →     collectstatic     →     Waitress</text>
+</svg>

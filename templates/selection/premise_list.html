@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Помещения{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>Помещения</h1><p>{% if query or city %}Найдено{% else %}В каталоге{% endif %}: {{ premises|length }}{% if city %} · {{ city }}{% endif %}</p></div>
+  <a class="btn btn-primary" href="{% url 'selection:premise_create' %}">Добавить помещение</a>
+</div>
+<div class="catalog-layout{% if not premises %} catalog-empty{% endif %}">
+  <section class="catalog-main" aria-label="Каталог помещений">
+    <form class="filters" method="get">
+      <div class="field field-grow">
+        <label for="search">Название или адрес</label>
+        <input id="search" name="q" value="{{ query }}" placeholder="Найти помещение" type="search">
+      </div>
+      <div class="field">
+        <label for="city-filter">Город</label>
+        <select id="city-filter" name="city">
+          <option value="">Все города</option>
+          {% for city_option in cities %}<option value="{{ city_option }}" {% if city_option == city %}selected{% endif %}>{{ city_option }}</option>{% endfor %}
+        </select>
+      </div>
+      <button class="btn" type="submit">Найти</button>
+      {% if query or city %}<a class="text-link" href="{% url 'selection:premises' %}">Сбросить</a>{% endif %}
+    </form>
+    {% if premises %}
+    <div class="table-wrap catalog-table">
+      <table>
+        <thead><tr><th>Помещение</th><th class="numeric">Площадь, м²</th><th class="numeric">Аренда, ₽/мес.</th><th class="numeric">Подготовка, ₽</th></tr></thead>
+        <tbody>
+          {% for premise in premises %}
+          <tr data-preview-row="{{ premise.pk }}" aria-selected="{% if premise.pk == selected_premise.pk %}true{% else %}false{% endif %}">
+            <td>
+              <a class="table-title preview-trigger" data-preview-id="{{ premise.pk }}" href="{{ premise.preview_url }}" aria-controls="premise-preview" {% if premise.pk == selected_premise.pk %}aria-current="true"{% endif %}>{{ premise.name }}</a>
+              <span class="table-secondary">{{ premise.address }}</span>
+            </td>
+            <td class="numeric">{{ premise.area|floatformat:'-2g' }}</td>
+            <td class="numeric">{{ premise.rent|floatformat:'0g' }}</td>
+            <td class="numeric">{{ premise.renovation|floatformat:'0g' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      <h2>{% if query or city %}Помещения не найдены{% else %}Добавьте первое помещение{% endif %}</h2>
+      <p>{% if query or city %}Измените запрос или сбросьте фильтры.{% else %}Укажите адрес, стоимость и характеристики для сравнения.{% endif %}</p>
+      {% if query or city %}<a class="btn" href="{% url 'selection:premises' %}">Сбросить фильтры</a>{% else %}<a class="btn btn-primary" href="{% url 'selection:premise_create' %}">Добавить помещение</a>{% endif %}
+    </div>
+    {% endif %}
+  </section>
+  {% if selected_premise %}
+  <aside id="premise-preview" class="premise-preview" aria-labelledby="preview-title">
+    {% include 'selection/_premise_preview.html' with premise=selected_premise %}
+  </aside>
+  {% endif %}
+</div>
+{{ preview_data|json_script:'premise-preview-data' }}
+{% endblock %}

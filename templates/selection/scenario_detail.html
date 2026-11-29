@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}{{ scenario.name }}{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'selection:scenarios' %}">Сценарии</a><span>/</span><span>{{ scenario.name }}</span></div>
+<div class="page-heading">
+  <div><h1>{{ scenario.name }}</h1><p>{{ scenario.city }}{% if scenario.district %} · {{ scenario.district }}{% endif %}</p></div>
+  <div class="actions">
+    <a class="btn" href="{% url 'selection:scenario_update' scenario.pk %}">Настроить</a>
+    <form method="post" action="{% url 'selection:calculate' scenario.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Рассчитать рейтинг</button></form>
+  </div>
+</div>
+<div class="context-line"><span><strong>{{ eligible|length }}</strong> помещений для сравнения</span><span><strong>{{ excluded|length }}</strong> исключено по условиям</span></div>
+{% if eligible|length < 2 %}
+<div class="notice notice-amber">Для рейтинга нужны как минимум два помещения. Измените условия или добавьте варианты в каталог. Расчёт сохранит причины исключения.</div>
+{% endif %}
+<div class="detail-grid section-gap">
+  <section class="card">
+    <div class="card-heading"><h2>Обязательные условия</h2></div>
+    <div class="card-body">
+      <dl class="definition-list">
+        <dt>Аренда до</dt><dd>{{ scenario.max_rent|floatformat:'0g' }} ₽/мес.</dd>
+        <dt>Подготовка до</dt><dd>{{ scenario.max_renovation|floatformat:'0g' }} ₽</dd>
+        <dt>Площадь</dt><dd>от {{ scenario.min_area|floatformat:'0g' }}{% if scenario.max_area %} до {{ scenario.max_area|floatformat:'0g' }}{% endif %} м²</dd>
+        <dt>Этаж</dt><dd>{% if scenario.required_floor != None %}{{ scenario.required_floor }}{% else %}Любой{% endif %}</dd>
+        <dt>Отдельный вход</dt><dd>{{ scenario.require_separate_entrance|yesno:'Обязателен,Не обязателен' }}</dd>
+        <dt>Без ступеней</dt><dd>{{ scenario.require_step_free|yesno:'Обязательно,Не обязательно' }}</dd>
+        <dt>Время доступа</dt><dd>{{ scenario.required_open_hour|stringformat:'02d' }}:00–{{ scenario.required_close_hour|stringformat:'02d' }}:00</dd>
+        <dt>Радиус населения</dt><dd>{{ scenario.catchment_radius_m }} м</dd>
+        <dt>Радиус конкурентов</dt><dd>{{ scenario.competitor_radius_m }} м</dd>
+        <dt>Период наблюдений</dt><dd>{{ scenario.period_start|date:'d.m.Y' }}–{{ scenario.period_end|date:'d.m.Y' }}</dd>
+      </dl>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-heading"><h2>Приоритеты сравнения</h2><a class="small" href="{% url 'selection:scenario_update' scenario.pk %}">Изменить</a></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Критерий</th><th class="numeric">Вес</th><th class="numeric">q</th><th class="numeric">p</th></tr></thead>
+        <tbody>
+          {% for row in criteria_preferences %}
+          <tr>
+            <td><span class="table-title">{{ row.label }}</span><span class="table-secondary">{{ row.unit }} · {% if row.direction == 'min' %}меньше лучше{% else %}больше лучше{% endif %}</span></td>
+            <td class="numeric">{{ row.weight|floatformat:'2g' }}</td>
+            <td class="numeric">{{ row.q|floatformat:'2g' }}</td>
+            <td class="numeric">{{ row.p|floatformat:'2g' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="tabs-note">q — несущественная разница, p — полное предпочтение.</div>
+  </section>
+</div>
+<section class="card section-gap">
+  <div class="card-heading"><h2>Подходящие помещения</h2><span class="muted small">{{ eligible|length }} вариантов</span></div>
+  {% if eligible %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Помещение</th><th class="numeric">Аренда, ₽/мес.</th><th class="numeric">Подготовка, ₽</th><th class="numeric">Поток, чел./день</th><th class="numeric">Население</th><th class="numeric">ПВЗ рядом</th><th class="numeric">Доступность</th></tr></thead>
+      <tbody>
+        {% for item in eligible %}
+        <tr>
+          <td><a class="table-title" href="{% url 'selection:premise_detail' item.id %}">{{ item.name }}</a><span class="table-secondary">{{ item.address }}</span></td>
+          <td class="numeric">{{ item.rent|floatformat:'0g' }}</td>
+          <td class="numeric">{{ item.renovation|floatformat:'0g' }}</td>
+          <td class="numeric">{{ item.footfall|floatformat:'0g' }}</td>
+          <td class="numeric">{{ item.population|floatformat:'0g' }}</td>
+          <td class="numeric">{{ item.competitors|floatformat:'0g' }}</td>
+          <td class="numeric">{{ item.accessibility|floatformat:'0' }} / 5</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><h3>Подходящих помещений нет</h3><p>Проверьте условия сценария и причины исключения.</p></div>
+  {% endif %}
+</section>
+{% if excluded %}
+<details class="disclosure">
+  <summary>Исключённые помещения <span class="muted small">{{ excluded|length }}</span></summary>
+  <ul class="excluded-list">
+    {% for item in excluded %}
+    <li><strong>{{ item.name }}</strong><span class="table-secondary">{{ item.address }}</span><div class="reasons">{% for reason in item.reasons %}<span>{{ reason }}</span>{% endfor %}</div></li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
+{% if calculations %}
+<section class="card section-gap">
+  <div class="card-heading"><h2>Расчёты по сценарию</h2><a class="small" href="{% url 'selection:results' %}">Вся история</a></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Расчёт</th><th>Дата</th><th>Статус</th><th><span class="visually-hidden">Действие</span></th></tr></thead>
+      <tbody>
+        {% for calculation in calculations %}
+        <tr>
+          <td>№ {{ calculation.pk }}</td>
+          <td>{{ calculation.created_at|date:'d.m.Y, H:i' }}</td>
+          <td>{% if calculation.status == 'ready' %}<span class="status-text">Рейтинг готов</span>{% else %}<span class="status-text warning">Недостаточно вариантов</span>{% endif %}</td>
+          <td class="text-right"><a href="{% url 'selection:result_detail' calculation.pk %}">Открыть</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+<div class="actions section-gap"><a class="small muted" href="{% url 'selection:scenario_delete' scenario.pk %}">Удалить сценарий</a></div>
+{% endblock %}

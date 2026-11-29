@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'selection:scenarios' %}">Сценарии</a><span>/</span><span>{{ title }}</span></div>
+<div class="page-heading"><div><h1>{{ title }}</h1><p>Условия отбора, период наблюдений и приоритеты сравнения.</p></div></div>
+<form method="post" class="form-layout" novalidate>
+  {% csrf_token %}
+  {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+  {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="card">
+    <section class="form-section">
+      <h2>Сценарий</h2>
+      <div class="field-grid">
+        {% include 'selection/_field.html' with field=form.name %}
+        {% include 'selection/_field.html' with field=form.city %}
+        {% include 'selection/_field.html' with field=form.district %}
+      </div>
+    </section>
+    <section class="form-section">
+      <h2>Обязательные требования</h2>
+      <p class="section-description">Помещения, которые не соответствуют этим условиям, не участвуют в рейтинге.</p>
+      <div class="field-grid">
+        {% include 'selection/_field.html' with field=form.max_rent %}
+        {% include 'selection/_field.html' with field=form.max_renovation %}
+        {% include 'selection/_field.html' with field=form.min_area %}
+        {% include 'selection/_field.html' with field=form.max_area %}
+        {% include 'selection/_field.html' with field=form.required_floor %}
+        {% include 'selection/_field.html' with field=form.required_open_hour %}
+        {% include 'selection/_field.html' with field=form.required_close_hour %}
+        {% include 'selection/_field.html' with field=form.require_separate_entrance %}
+        {% include 'selection/_field.html' with field=form.require_step_free %}
+      </div>
+    </section>
+    <section class="form-section">
+      <h2>Сопоставимость данных</h2>
+      <p class="section-description">Для всех помещений должны совпадать радиусы и период наблюдений.</p>
+      <div class="field-grid">
+        {% include 'selection/_field.html' with field=form.catchment_radius_m %}
+        {% include 'selection/_field.html' with field=form.competitor_radius_m %}
+        {% include 'selection/_field.html' with field=form.period_start %}
+        {% include 'selection/_field.html' with field=form.period_end %}
+      </div>
+    </section>
+    <section class="form-section">
+      <h2>Критерии сравнения</h2>
+      <p class="section-description">Вес задаёт важность критерия. Пороги q и p задаются в единицах показателя: 0 ≤ q &lt; p.</p>
+      <details class="disclosure">
+        <summary>Как выбрать веса и пороги</summary>
+        <div class="card-body prose">
+          <p><strong>Вес — насколько важен для вас показатель.</strong> Чем больше число, тем сильнее он влияет на рейтинг. Например, веса 3 для аренды и 1 для пешеходного потока означают, что аренде вы придаёте втрое большее значение. При равных весах показатели одинаково важны.</p>
+          <p class="space-top"><strong>С чего начать:</strong> поставьте всем показателям вес 1, а самым важным — 2 или 3. Сумму не нужно подгонять под 100: сервис сам пересчитает веса в доли. Вес 0 убирает влияние показателя на рейтинг; обязательные условия отбора при этом продолжают действовать. Хотя бы один вес должен быть больше нуля.</p>
+          <p class="space-top"><strong>Пороги q и p определяют, какая разница между двумя помещениями для вас существенна.</strong></p>
+          <ul>
+            <li><strong>q — разница, которой можно пренебречь.</strong> Если она не больше q, сервис не даёт преимущества ни одному из двух помещений по этому показателю.</li>
+            <li><strong>p — разница, при которой преимущество уже максимальное.</strong> При разнице от p и выше лучший вариант получает полное преимущество по этому показателю. Между q и p преимущество увеличивается постепенно.</li>
+          </ul>
+          <p><strong>Пример с арендой:</strong> q = 5 000 ₽, p = 20 000 ₽. Разницу в 4 000 ₽ сервис не учитывает. При разнице в 12 500 ₽ более дешёвое помещение получает половину максимального преимущества по аренде, а при 20 000 ₽ и больше — полное. Итоговое место зависит и от остальных показателей.</p>
+          <p class="space-top">В поля q и p вводите именно <strong>разницу значений</strong>: для аренды — в рублях за месяц, для потока — в людях за день, для конкурентов — в количестве ПВЗ. q может быть нулём, а p всегда должен быть больше q.</p>
+        </div>
+      </details>
+    </section>
+    <div class="table-wrap">
+      <table class="criteria-table">
+        <thead><tr><th>Критерий</th><th>Вес</th><th>Порог q</th><th>Порог p</th></tr></thead>
+        <tbody>
+          {% for row in preference_rows %}
+          <tr>
+            <td class="criterion"><strong>{{ row.label }}</strong><span class="unit">{{ row.unit }} · {% if row.direction == 'min' %}меньше лучше{% else %}больше лучше{% endif %}</span></td>
+            <td><label class="visually-hidden" for="{{ row.weight.id_for_label }}">Вес: {{ row.label }}</label>{{ row.weight }}{{ row.weight.errors }}</td>
+            <td><label class="visually-hidden" for="{{ row.q.id_for_label }}">Порог q: {{ row.label }}</label>{{ row.q }}{{ row.q.errors }}</td>
+            <td><label class="visually-hidden" for="{{ row.p.id_for_label }}">Порог p: {{ row.label }}</label>{{ row.p }}{{ row.p.errors }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Сохранить сценарий</button><a class="btn" href="{{ cancel_url }}">Отмена</a></div>
+  </div>
+</form>
+{% endblock %}

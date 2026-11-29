@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Расчёты{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>Расчёты</h1><p>Результаты с сохранёнными данными и настройками.</p></div>
+  <a class="btn btn-primary" href="{% url 'selection:scenarios' %}">Открыть сценарии</a>
+</div>
+<section class="card">
+  {% if calculations %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Расчёт</th><th>Сценарий</th><th>Дата</th><th>Статус</th><th><span class="visually-hidden">Действие</span></th></tr></thead>
+      <tbody>
+        {% for calculation in calculations %}
+        <tr>
+          <td class="muted">№ {{ calculation.pk }}</td>
+          <td><a class="table-title" href="{% url 'selection:result_detail' calculation.pk %}">{{ calculation.scenario_name }}</a><span class="table-secondary">{{ calculation.scenario_snapshot.city }}</span></td>
+          <td class="nowrap">{{ calculation.created_at|date:'d.m.Y' }}<span class="table-secondary">{{ calculation.created_at|date:'H:i' }}</span></td>
+          <td>{% if calculation.status == 'ready' %}<span class="status-text">Рейтинг готов</span>{% else %}<span class="status-text warning">Недостаточно вариантов</span>{% endif %}</td>
+          <td class="text-right"><a href="{% url 'selection:result_detail' calculation.pk %}">Открыть</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><h2>Расчётов пока нет</h2><p>Откройте сценарий и нажмите «Рассчитать рейтинг».</p><a class="btn btn-primary" href="{% url 'selection:scenarios' %}">Открыть сценарии</a></div>
+  {% endif %}
+</section>
+{% endblock %}

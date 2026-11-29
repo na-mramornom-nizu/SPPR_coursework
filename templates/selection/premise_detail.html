@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}{{ premise.name }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb" aria-label="Путь"><a href="{% url 'selection:premises' %}">Помещения</a><span>/</span><span>{{ premise.name }}</span></nav>
+<div class="page-heading">
+  <div><h1>{{ premise.name }}</h1><p>{{ premise.city }}, {{ premise.address }}{% if premise.district %} · {{ premise.district }}{% endif %}</p></div>
+  <div class="actions"><a class="btn btn-primary" href="{% url 'selection:premise_update' premise.pk %}">Изменить</a><a class="btn btn-danger" href="{% url 'selection:premise_delete' premise.pk %}">Удалить</a></div>
+</div>
+<div class="detail-grid">
+  <section class="card">
+    <div class="card-heading"><h2>Показатели для сравнения</h2></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Показатель</th><th class="numeric">Значение</th><th>Предпочтение</th></tr></thead>
+      <tbody>{% for row in metric_rows %}
+        <tr><td>{{ row.label }}</td><td class="numeric">{{ row.value|floatformat:'0g' }} <span class="muted">{{ row.unit }}</span></td><td class="small muted">{% if row.direction == 'min' %}Меньше{% else %}Больше{% endif %}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </section>
+  <section class="card">
+    <div class="card-heading"><h2>Условия помещения</h2></div>
+    <div class="card-body">
+      <dl class="definition-list">
+        <dt>Площадь</dt><dd>{{ premise.area|floatformat:'-2g' }} м²</dd>
+        <dt>Этаж</dt><dd>{% if premise.floor == 0 %}Цоколь{% else %}{{ premise.floor }}{% endif %}</dd>
+        <dt>Отдельный вход</dt><dd>{{ premise.separate_entrance|yesno:'Да,Нет' }}</dd>
+        <dt>Вход без ступеней</dt><dd>{{ premise.step_free|yesno:'Да,Нет' }}</dd>
+        <dt>Время доступа</dt><dd>{{ premise.open_hour|stringformat:'02d' }}:00–{{ premise.close_hour|stringformat:'02d' }}:00</dd>
+      </dl>
+      {% if premise.description %}<p class="prose space-top">{{ premise.description }}</p>{% endif %}
+    </div>
+  </section>
+</div>
+<section class="card section-gap">
+  <div class="card-heading"><h2>Источники и дата оценки</h2></div>
+  <div class="card-body">
+    <dl class="definition-list wide">
+      <dt>Источники показателей</dt><dd>{{ premise.data_source }}</dd>
+      <dt>Дата оценки</dt><dd>{{ premise.observed_on|date:'d.m.Y' }}</dd>
+      <dt>Период наблюдений</dt><dd>{{ premise.period_start|date:'d.m.Y' }}–{{ premise.period_end|date:'d.m.Y' }}</dd>
+      <dt>Радиус населения</dt><dd>{{ premise.catchment_radius_m }} м</dd>
+      <dt>Радиус конкурентов</dt><dd>{{ premise.competitor_radius_m }} м</dd>
+    </dl>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,10 @@
+.venv/
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+staticfiles/
+*.log
+output/
+.playwright-cli/
+.DS_Store

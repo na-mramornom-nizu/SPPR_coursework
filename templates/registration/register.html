@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Регистрация{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  <div class="auth-identity">
+  <a class="brand auth-brand" href="{% url 'login' %}"><svg class="brand-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.5"/></svg><span>Мой пункт</span></a>
+    <p class="auth-tagline">Подбор и сравнение помещений для ПВЗ.</p>
+  </div>
+  <section class="auth-panel" aria-labelledby="auth-title">
+    <h1 id="auth-title">Регистрация</h1>
+    <form method="post">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form %}{% include 'selection/_field.html' %}{% endfor %}
+      <button class="btn btn-primary" type="submit">Создать аккаунт</button>
+    </form>
+    <p class="auth-switch">Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a></p>
+  </section>
+</div>
+{% endblock %}

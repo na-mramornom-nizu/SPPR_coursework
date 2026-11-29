@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Сценарии{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>Сценарии</h1><p>Требования к помещению и приоритеты сравнения.</p></div>
+  <a class="btn btn-primary" href="{% url 'selection:scenario_create' %}">Создать сценарий</a>
+</div>
+<section class="card">
+  {% if scenarios %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Сценарий</th><th>Расположение</th><th class="numeric">Аренда до, ₽/мес.</th><th class="numeric">Подготовка до, ₽</th><th>Площадь, м²</th><th><span class="visually-hidden">Действие</span></th></tr></thead>
+      <tbody>
+        {% for scenario in scenarios %}
+        <tr>
+          <td><a class="table-title" href="{% url 'selection:scenario_detail' scenario.pk %}">{{ scenario.name }}</a><span class="table-secondary">Доступ {{ scenario.required_open_hour|stringformat:'02d' }}:00–{{ scenario.required_close_hour|stringformat:'02d' }}:00</span></td>
+          <td>{{ scenario.city }}<span class="table-secondary">{{ scenario.district|default:'Все районы' }}</span></td>
+          <td class="numeric">{{ scenario.max_rent|floatformat:'0g' }}</td>
+          <td class="numeric">{{ scenario.max_renovation|floatformat:'0g' }}</td>
+          <td class="nowrap">от {{ scenario.min_area|floatformat:'0g' }}{% if scenario.max_area %} до {{ scenario.max_area|floatformat:'0g' }}{% endif %}</td>
+          <td class="text-right">
+            <form method="post" action="{% url 'selection:calculate' scenario.pk %}">{% csrf_token %}<button class="btn btn-small" type="submit">Рассчитать рейтинг</button></form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><h2>Сценариев пока нет</h2><p>Укажите бюджет, требования к помещению и важность критериев.</p><a class="btn btn-primary" href="{% url 'selection:scenario_create' %}">Создать сценарий</a></div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'selection:premises' %}">Помещения</a><span>/</span>{{ title }}</div><div class="page-heading"><div><h1>{{ title }}</h1><p>Характеристики, стоимость и источники показателей.</p></div></div>
+<form method="post" class="form-layout" novalidate>
+  {% csrf_token %}{% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+  {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="card">
+    <div class="form-section"><h2>Название и расположение</h2><p class="section-description">Используйте короткое название, по которому будет удобно узнавать помещение в рейтинге.</p><div class="field-grid">
+      {% include 'selection/_field.html' with field=form.name %}
+      {% include 'selection/_field.html' with field=form.city %}
+      {% include 'selection/_field.html' with field=form.district %}
+      {% include 'selection/_field.html' with field=form.address %}
+      {% include 'selection/_field.html' with field=form.description %}
+    </div></div>
+    <div class="form-section"><h2>Условия размещения</h2><p class="section-description">Эти характеристики используются для обязательного отбора. Время доступа задаётся в пределах одного дня, 24 означает полночь.</p><div class="field-grid">
+      {% include 'selection/_field.html' with field=form.area %}
+      {% include 'selection/_field.html' with field=form.floor %}
+      {% include 'selection/_field.html' with field=form.separate_entrance %}
+      {% include 'selection/_field.html' with field=form.step_free %}
+      {% include 'selection/_field.html' with field=form.open_hour %}
+      {% include 'selection/_field.html' with field=form.close_hour %}
+    </div></div>
+    <div class="form-section"><h2>Показатели для сравнения</h2><p class="section-description">Шесть критериев, по которым метод сравнивает подходящие помещения. Стоимость указывается в рублях; поток — среднее число проходящих за день.</p><div class="field-grid">
+      {% include 'selection/_field.html' with field=form.rent %}
+      {% include 'selection/_field.html' with field=form.renovation %}
+      {% include 'selection/_field.html' with field=form.footfall %}
+      {% include 'selection/_field.html' with field=form.population %}
+      {% include 'selection/_field.html' with field=form.competitors %}
+      {% include 'selection/_field.html' with field=form.accessibility %}
+    </div></div>
+    <div class="form-section"><h2>Источники и период наблюдений</h2><p class="section-description">Период наблюдений и радиусы должны совпадать у сравниваемых вариантов. Дата оценки и перечисленные источники относятся ко всем шести показателям.</p><div class="field-grid">
+      {% include 'selection/_field.html' with field=form.catchment_radius_m %}
+      {% include 'selection/_field.html' with field=form.competitor_radius_m %}
+      {% include 'selection/_field.html' with field=form.period_start %}
+      {% include 'selection/_field.html' with field=form.period_end %}
+      {% include 'selection/_field.html' with field=form.data_source %}
+      {% include 'selection/_field.html' with field=form.observed_on %}
+    </div></div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Сохранить помещение</button><a class="btn" href="{{ cancel_url }}">Отмена</a></div>
+  </div>
+</form>
+{% endblock %}

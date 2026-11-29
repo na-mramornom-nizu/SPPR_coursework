@@ -1,0 +1,216 @@
+{% extends 'base.html' %}
+{% block title %}Результат — {{ calculation.scenario_name }}{% endblock %}
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'selection:results' %}">Расчёты</a><span>/</span><span>№ {{ calculation.pk }}</span></div>
+<div class="page-heading">
+  <div>
+    <h1>Результат сравнения</h1>
+    <p>{{ calculation.scenario_name }} · {{ calculation.created_at|date:'d.m.Y, H:i' }}</p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'selection:result_csv' calculation.pk %}">Скачать CSV</a>
+    {% if calculation.scenario_id %}<a class="btn btn-primary" href="{% url 'selection:scenario_detail' calculation.scenario_id %}">Открыть сценарий</a>{% endif %}
+  </div>
+</div>
+{% if calculation.status == 'ready' %}
+{% with winner=ranking.0 %}
+<div class="result-summary">
+  <section class="card winner-card">
+    <span class="small muted">{% if leader_ties > 1 %}Один из лидеров{% else %}Первое место{% endif %}</span>
+    <h2>{{ winner.name }}</h2>
+    <p>{{ winner.address }}</p>
+    <div class="winner-score"><strong>{{ winner.phi|floatformat:4 }}</strong><span>чистый поток Φ</span></div>
+    {% if leader_ties > 1 %}<p class="small space-top">Лидеров с равной оценкой: {{ leader_ties }}.</p>{% endif %}
+  </section>
+  <section class="card">
+    <div class="card-body">
+      <h2>Условия сравнения</h2>
+      <div class="context-line"><span>{{ eligible|length }} помещений</span><span>{{ excluded|length }} исключено</span></div>
+      <dl class="definition-list">
+        <dt>Расположение</dt><dd>{{ scenario_snapshot.city }}{% if scenario_snapshot.district %}, {{ scenario_snapshot.district }}{% endif %}</dd>
+        <dt>Аренда до</dt><dd>{{ scenario_snapshot.max_rent|floatformat:'0g' }} ₽/мес.</dd>
+        <dt>Подготовка до</dt><dd>{{ scenario_snapshot.max_renovation|floatformat:'0g' }} ₽</dd>
+      </dl>
+    </div>
+  </section>
+</div>
+{% endwith %}
+<section class="card">
+  <div class="card-heading"><h2>Рейтинг помещений</h2><span class="muted small">По убыванию чистого потока</span></div>
+  <div class="table-wrap">
+    <table class="ranking-table">
+      <thead><tr><th>Место</th><th>Помещение</th><th class="numeric">Аренда, ₽/мес.</th><th class="numeric">Φ+</th><th class="numeric">Φ−</th><th>Чистый поток Φ</th></tr></thead>
+      <tbody>
+        {% for item in ranking %}
+        <tr>
+          <td class="rank-cell"><span class="rank-badge {% if item.rank == 1 %}first{% endif %}">{{ item.rank }}</span></td>
+          <td><span class="table-title">{{ item.name }}</span><span class="table-secondary">{{ item.address }}</span></td>
+          <td class="numeric">{{ item.rent|floatformat:'0g' }}</td>
+          <td class="numeric">{{ item.phi_plus|floatformat:4 }}</td>
+          <td class="numeric">{{ item.phi_minus|floatformat:4 }}</td>
+          <td class="flow-cell">
+            <span class="flow-track" data-flow="{{ item.phi }}" aria-hidden="true"><span class="flow-bar"></span></span>
+            <span class="flow-number {% if item.phi < 0 %}negative-text{% else %}positive{% endif %}">{{ item.phi|floatformat:4 }}</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="tabs-note">Φ+ — преимущество над другими вариантами; Φ− — преимущество других над этим. Чем выше Φ = Φ+ − Φ−, тем предпочтительнее помещение.</div>
+</section>
+<details class="disclosure" id="pair-comparison" {% if request.GET.a or request.GET.b %}open{% endif %}>
+  <summary>Сравнить два помещения</summary>
+  <form class="pair-selector" method="get" action="#pair-comparison">
+    <div class="field">
+      <label for="pair-a">Первое помещение</label>
+      <select id="pair-a" name="a">
+        {% for item in eligible %}<option value="{{ item.id }}" {% if item.id == pair_a %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="pair-b">Второе помещение</label>
+      <select id="pair-b" name="b">
+        {% for item in eligible %}<option value="{{ item.id }}" {% if item.id == pair_b %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <button class="btn" type="submit">Сравнить</button>
+  </form>
+  {% if pair %}
+  <div class="pair-comparison">
+    <div><strong>{{ pair.preference_index|floatformat:4 }}</strong><p>«{{ pair_a_name }}» перед «{{ pair_b_name }}»</p></div>
+    <div><strong>{{ reverse_pair.preference_index|floatformat:4 }}</strong><p>«{{ pair_b_name }}» перед «{{ pair_a_name }}»</p></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Критерий</th><th class="numeric">Первое</th><th class="numeric">Второе</th><th class="numeric">Преимущество</th><th class="numeric">Предпочтение</th><th class="numeric">Вклад с весом</th></tr></thead>
+      <tbody>
+        {% for row in pair.criteria %}
+        <tr>
+          <td><span class="table-title">{{ row.label }}</span><span class="table-secondary">{{ row.unit }}</span></td>
+          <td class="numeric">{{ row.a_value|floatformat:'2g' }}</td>
+          <td class="numeric">{{ row.b_value|floatformat:'2g' }}</td>
+          <td class="numeric">{{ row.difference|floatformat:'2g' }}</td>
+          <td class="numeric">{{ row.preference|floatformat:4 }}</td>
+          <td class="numeric">{{ row.weighted_preference|floatformat:4 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="tabs-note">Положительное преимущество означает, что первое помещение лучше по критерию с учётом направления «меньше / больше». Предпочтение от 0 до 1 определяется порогами q и p.</div>
+  {% else %}
+  <div class="empty"><p>Выберите два разных помещения для сравнения.</p></div>
+  {% endif %}
+</details>
+{% else %}
+<section class="card">
+  <div class="empty">
+    <h2>Недостаточно вариантов для рейтинга</h2>
+    <p>{{ status_message|default:'Для попарного сравнения нужны хотя бы два помещения, прошедших все обязательные условия. Скорректируйте сценарий или дополните каталог.' }}</p>
+    <span class="muted small">Подходящих помещений: {{ eligible|length }}</span>
+  </div>
+</section>
+{% endif %}
+{% if excluded %}
+<details class="disclosure" {% if calculation.status != 'ready' %}open{% endif %}>
+  <summary>Исключённые помещения <span class="muted small">{{ excluded|length }}</span></summary>
+  <ul class="excluded-list">
+    {% for item in excluded %}
+    <li><strong>{{ item.name }}</strong><span class="table-secondary">{{ item.address }}</span><div class="reasons">{% for reason in item.reasons %}<span>{{ reason }}</span>{% endfor %}</div></li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
+<details class="disclosure">
+  <summary>Как рассчитан рейтинг</summary>
+  <div class="card-body prose">
+    <p>Сначала сервис отбирает помещения, которые соответствуют обязательным условиям. Затем метод PROMETHEE II сравнивает каждое из них со всеми остальными: где оно выгоднее, а где уступает. При сравнении учитываются ваши приоритеты — веса показателей и пороги значимых различий.</p>
+    <p class="space-top"><strong>Чистый поток — итоговый баланс преимуществ и недостатков помещения относительно других вариантов.</strong> Он показывает, насколько в среднем его сильные стороны перевешивают слабые с учётом ваших настроек.</p>
+    <ul>
+      <li><strong>Φ+ — положительный поток:</strong> насколько сильно это помещение в среднем превосходит остальные.</li>
+      <li><strong>Φ− — отрицательный поток:</strong> насколько сильно остальные помещения в среднем превосходят это.</li>
+      <li><strong>Φ — чистый поток:</strong> из первой оценки вычитается вторая: Φ = Φ+ − Φ−.</li>
+    </ul>
+    <p><strong>Пример:</strong> если Φ+ = 0,45, а Φ− = 0,20, то чистый поток равен 0,25. В этом сравнении преимущества помещения перевешивают его недостатки.</p>
+    <p class="space-top"><strong>Как читать результат:</strong> положительное значение означает перевес преимуществ, отрицательное — перевес недостатков. При нуле они уравновешены; сами помещения при этом могут быть разными. Чем выше чистый поток, тем выше место в рейтинге. Равные оценки получают одинаковое место.</p>
+    <p class="space-top">Чистый поток — сравнительный балл от −1 до 1. Он зависит от набора помещений и выбранных приоритетов. Значение 0,25 не означает 25% прибыли или вероятности успеха: сервис оценивает соответствие вашим предпочтениям, а не прогнозирует доход.</p>
+  </div>
+</details>
+<details class="disclosure">
+  <summary>Исходные данные <span class="muted small">{{ eligible|length }} вариантов</span></summary>
+  {% if eligible %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Помещение</th><th class="numeric">Аренда, ₽/мес.</th><th class="numeric">Подготовка, ₽</th><th class="numeric">Поток, чел./день</th><th class="numeric">Население</th><th class="numeric">ПВЗ рядом</th><th class="numeric">Доступность</th><th>Источник / дата</th></tr></thead>
+      <tbody>
+        {% for item in eligible %}
+        <tr>
+          <td><span class="table-title">{{ item.name }}</span><span class="table-secondary">{{ item.address }}</span></td>
+          <td class="numeric">{{ item.rent|floatformat:'0g' }}</td>
+          <td class="numeric">{{ item.renovation|floatformat:'0g' }}</td>
+          <td class="numeric">{{ item.footfall|floatformat:'0g' }}</td>
+          <td class="numeric">{{ item.population|floatformat:'0g' }}</td>
+          <td class="numeric">{{ item.competitors|floatformat:'0g' }}</td>
+          <td class="numeric">{{ item.accessibility|floatformat:'0' }} / 5</td>
+          <td class="small">{{ item.data_source }}<span class="table-secondary">{{ item.observed_on }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body"><p class="small muted">Ни одно помещение не прошло отбор. Причины исключения сохранены выше.</p></div>
+  {% endif %}
+</details>
+<details class="disclosure">
+  <summary>Настройки этого расчёта</summary>
+  <div class="card-body">
+    <dl class="definition-list wide">
+      <dt>Город и район</dt><dd>{{ scenario_snapshot.city }}{% if scenario_snapshot.district %}, {{ scenario_snapshot.district }}{% endif %}</dd>
+      <dt>Аренда до</dt><dd>{{ scenario_snapshot.max_rent|floatformat:'0g' }} ₽/мес.</dd>
+      <dt>Подготовка до</dt><dd>{{ scenario_snapshot.max_renovation|floatformat:'0g' }} ₽</dd>
+      <dt>Площадь</dt><dd>от {{ scenario_snapshot.min_area|floatformat:'0g' }}{% if scenario_snapshot.max_area %} до {{ scenario_snapshot.max_area|floatformat:'0g' }}{% endif %} м²</dd>
+      <dt>Этаж</dt><dd>{% if scenario_snapshot.required_floor != None %}{{ scenario_snapshot.required_floor }}{% else %}Любой{% endif %}</dd>
+      <dt>Отдельный вход</dt><dd>{{ scenario_snapshot.require_separate_entrance|yesno:'Обязателен,Не обязателен' }}</dd>
+      <dt>Без ступеней</dt><dd>{{ scenario_snapshot.require_step_free|yesno:'Обязательно,Не обязательно' }}</dd>
+      <dt>Доступ</dt><dd>{{ scenario_snapshot.required_open_hour|stringformat:'02d' }}:00–{{ scenario_snapshot.required_close_hour|stringformat:'02d' }}:00</dd>
+      <dt>Радиус населения / конкурентов</dt><dd>{{ scenario_snapshot.catchment_radius_m }} / {{ scenario_snapshot.competitor_radius_m }} м</dd>
+      <dt>Период наблюдений</dt><dd>{{ scenario_snapshot.period_start }}–{{ scenario_snapshot.period_end }}</dd>
+    </dl>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Критерий</th><th>Единицы</th><th class="numeric">Вес</th><th class="numeric">Нормированный вес</th><th class="numeric">q</th><th class="numeric">p</th></tr></thead>
+      <tbody>
+        {% for row in criteria %}
+        <tr>
+          <td>{{ row.label }}<span class="table-secondary">{% if row.direction == 'min' %}Меньше лучше{% else %}Больше лучше{% endif %}</span></td>
+          <td>{{ row.unit }}</td>
+          <td class="numeric">{{ row.weight|floatformat:'2g' }}</td>
+          <td class="numeric">{{ row.normalized_weight|floatformat:4 }}</td>
+          <td class="numeric">{{ row.q|floatformat:'2g' }}</td>
+          <td class="numeric">{{ row.p|floatformat:'2g' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>
+{% if matrix_rows %}
+<details class="disclosure">
+  <summary>Матрица попарных предпочтений</summary>
+  <div class="table-wrap">
+    <table class="matrix-table">
+      <thead><tr><th>Помещение</th>{% for name in matrix_names %}<th>{{ name }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in matrix_rows %}
+        <tr><th>{{ row.name }}</th>{% for value in row.values %}<td>{{ value|floatformat:4 }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="tabs-note">Строка — оцениваемое помещение, столбец — вариант для сравнения. Ячейка показывает предпочтение строки перед столбцом. По диагонали — 0.</div>
+</details>
+{% endif %}
+{% endblock %}
