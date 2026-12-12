@@ -8,7 +8,7 @@ from django.forms.models import model_to_dict
 from django.test import Client, TestCase
 from django.urls import reverse
 
-from selection.domain import CRITERIA
+from selection.domain import ALGORITHM_VERSION, CRITERIA, DEFAULT_V
 from selection.forms import PremiseForm, ScenarioForm
 from selection.models import AuditEvent, Calculation, Premise, Scenario
 from selection.services import (
@@ -42,8 +42,7 @@ class ServiceTests(TestCase):
         scenario = scenario or self.scenario
         data = model_to_dict(scenario, exclude=["owner", "preferences", "demo_key", "is_demo"])
         for criterion in scenario.preferences:
-            for suffix in ("weight", "q", "p"):
-                data[f"{criterion['key']}_{suffix}"] = criterion[suffix]
+            data[f"{criterion['key']}_weight"] = criterion["weight"]
         return data
 
     def test_demo_is_idempotent_and_does_not_replace_edits(self):
@@ -133,12 +132,12 @@ class ServiceTests(TestCase):
             sum(item["normalized_weight"] for item in calculation.result["criteria"]), 1.0
         )
 
-    def test_threshold_and_all_zero_weight_validation(self):
+    def test_vikor_parameter_and_all_zero_weight_validation(self):
         data = self.scenario_form_data()
-        data["rent_p"] = data["rent_q"]
+        data["vikor_v"] = 1.01
         form = ScenarioForm(data, instance=self.scenario)
         self.assertFalse(form.is_valid())
-        self.assertIn("rent_p", form.errors)
+        self.assertIn("vikor_v", form.errors)
         data = self.scenario_form_data()
         for criterion in CRITERIA:
             data[f"{criterion['key']}_weight"] = 0
@@ -298,8 +297,8 @@ class ServiceTests(TestCase):
             {"a": second["id"], "b": first["id"]},
         )
         self.assertEqual(response.context["pair_a"], second["id"])
-        self.assertEqual(response.context["pair"]["a_name"], second["name"])
-        self.assertEqual(len(response.context["pair"]["criteria"]), 6)
+        self.assertEqual(response.context["pair_a_name"], second["name"])
+        self.assertEqual(len(response.context["pair_criteria"]), 6)
 
     def test_scenario_edit_post_changes_preferences_then_new_calculation(self):
         old_result = run_calculation(self.scenario, self.user)
@@ -330,3 +329,129 @@ class ServiceTests(TestCase):
         self.assertIn("Исключённые помещения", content)
         self.assertEqual(safe_csv_cell(-0.5), -0.5)
         self.assertEqual(safe_csv_cell(" +SUM(1,2)"), "' +SUM(1,2)")
+        self.assertIn("VIKOR", content)
+        self.assertIn("Компромиссный вариант", content)
+        self.assertNotIn("Phi+", content)
+
+    def test_vikor_result_explains_all_three_scores_and_compromise(self):
+        calculation = run_calculation(self.scenario, self.user)
+        self.assertEqual(calculation.algorithm_version, ALGORITHM_VERSION)
+        self.assertTrue(calculation.is_vikor)
+        self.assertAlmostEqual(calculation.result["v"], DEFAULT_V)
+        self.assertAlmostEqual(calculation.scenario_snapshot["vikor_v"], DEFAULT_V)
+        response = self.client.get(calculation.get_absolute_url())
+        self.assertTemplateUsed(response, "selection/result_detail_vikor.html")
+        self.assertEqual(len(response.context["ranking"]), 6)
+        self.assertEqual(len(response.context["rankings_s"]), 6)
+        self.assertEqual(len(response.context["rankings_r"]), 6)
+        self.assertEqual(
+            {row["id"] for row in response.context["compromise_rows"]},
+            set(calculation.result["compromise"]["ids"]),
+        )
+        self.assertContains(response, "VIKOR")
+        self.assertNotContains(response, "Φ+")
+        self.assertNotContains(response, "Матрица попарных предпочтений")
+
+    def test_form_has_only_weights_and_v_and_accepts_old_preferences(self):
+        thresholds = {"q": 1, "p": 5}
+        self.scenario.preferences = [
+            {**criterion, **thresholds} for criterion in self.scenario.preferences
+        ]
+        self.scenario.save()
+        form = ScenarioForm(instance=self.scenario)
+        self.assertIn("vikor_v", form.fields)
+        self.assertNotIn("vikor_v", form.regular_field_names)
+        self.assertNotIn("rent_q", form.fields)
+        self.assertNotIn("rent_p", form.fields)
+        calculation = run_calculation(self.scenario, self.user)
+        self.assertTrue(calculation.is_vikor)
+        self.assertTrue(all("q" not in item and "p" not in item for item in calculation.result["criteria"]))
+        data = self.scenario_form_data()
+        data["vikor_v"] = 0.25
+        form = ScenarioForm(data, instance=self.scenario)
+        self.assertTrue(form.is_valid(), form.errors.as_json())
+        saved = save_scenario(form, self.user)
+        self.assertAlmostEqual(saved.vikor_v, 0.25)
+        self.assertTrue(all(set(item) == {"key", "weight"} for item in saved.preferences))
+
+    def test_v_is_saved_in_history_and_does_not_change_old_calculation(self):
+        first = run_calculation(self.scenario, self.user)
+        snapshot = copy.deepcopy(first.scenario_snapshot)
+        result = copy.deepcopy(first.result)
+        self.scenario.vikor_v = 0.0
+        self.scenario.save()
+        second = run_calculation(self.scenario, self.user)
+        first.refresh_from_db()
+        self.assertEqual(first.scenario_snapshot, snapshot)
+        self.assertEqual(first.result, result)
+        self.assertEqual(second.result["v"], 0.0)
+        self.assertNotEqual(first.result["v"], second.result["v"])
+
+    def test_comparison_rejects_foreign_or_identical_selection(self):
+        calculation = run_calculation(self.scenario, self.user)
+        foreign = Premise.objects.filter(owner=self.other).first()
+        response = self.client.get(calculation.get_absolute_url(), {"a": foreign.pk, "b": "invalid"})
+        allowed = {row["id"] for row in calculation.result["ranking"]}
+        self.assertIn(response.context["pair_a"], allowed)
+        self.assertIn(response.context["pair_b"], allowed)
+        identity = calculation.result["ranking"][0]["id"]
+        response = self.client.get(calculation.get_absolute_url(), {"a": identity, "b": identity})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["pair_criteria"], [])
+
+    def test_legacy_promethee_result_and_export_remain_readable(self):
+        current = run_calculation(self.scenario, self.user)
+        snapshots = copy.deepcopy(current.premises_snapshot[:2])
+        first, second = [item["id"] for item in snapshots]
+        legacy_preferences = [
+            {**item, "q": 0, "p": 1} for item in criterion_preferences(self.scenario.preferences)
+        ]
+        legacy_result = {
+            "ranking": [
+                {"id": first, "name": snapshots[0]["name"], "rank": 1, "phi_plus": 0.5, "phi_minus": 0.2, "phi": 0.3},
+                {"id": second, "name": snapshots[1]["name"], "rank": 2, "phi_plus": 0.2, "phi_minus": 0.5, "phi": -0.3},
+            ],
+            "ids": [first, second],
+            "matrix": [[0.0, 0.5], [0.2, 0.0]],
+            "criteria": legacy_preferences,
+            "pairwise": [],
+        }
+        snapshot = {key: value for key, value in current.scenario_snapshot.items() if key != "vikor_v"}
+        legacy = Calculation.objects.create(
+            owner=self.user,
+            scenario=self.scenario,
+            scenario_name="Сохранённый сценарий",
+            scenario_snapshot=snapshot,
+            premises_snapshot=snapshots,
+            excluded=current.excluded,
+            result=legacy_result,
+            status=Calculation.Status.READY,
+            algorithm_version="promethee-ii-linear-v1",
+        )
+        response = self.client.get(legacy.get_absolute_url())
+        self.assertTemplateUsed(response, "selection/result_detail.html")
+        self.assertContains(response, "PROMETHEE II")
+        self.assertContains(response, "Φ+")
+        csv_response = self.client.get(reverse("selection:result_csv", args=[legacy.pk]))
+        self.assertEqual(csv_response.status_code, 200)
+        self.assertIn("Phi+", csv_response.content.decode("utf-8-sig"))
+        legacy.refresh_from_db()
+        self.assertEqual(legacy.result, legacy_result)
+        self.assertEqual(legacy.scenario_snapshot, snapshot)
+
+    def test_invalid_v_is_rejected_by_model_and_form(self):
+        for value in (float("nan"), float("inf"), -0.1, 1.1):
+            with self.subTest(value=value):
+                scenario = copy.deepcopy(self.scenario)
+                scenario.vikor_v = value
+                with self.assertRaises(ValidationError):
+                    scenario.full_clean()
+                data = self.scenario_form_data()
+                data["vikor_v"] = value
+                form = ScenarioForm(data, instance=self.scenario)
+                self.assertFalse(form.is_valid())
+        for value in (0.0, 1.0):
+            data = self.scenario_form_data()
+            data["vikor_v"] = value
+            form = ScenarioForm(data, instance=self.scenario)
+            self.assertTrue(form.is_valid(), form.errors.as_json())

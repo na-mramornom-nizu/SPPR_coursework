@@ -1,12 +1,11 @@
 """Application services: selection rules, immutable calculations and demo data."""
 
-import math
 from datetime import date
 from decimal import Decimal
 
 from django.db import transaction
 
-from .domain import CRITERIA, calculate_promethee
+from .domain import ALGORITHM_VERSION, _prepare_criteria, calculate_vikor
 from .events import CalculationCompleted, ScenarioChanged, dispatch
 from .models import Calculation, Premise, Scenario, default_preferences
 
@@ -74,6 +73,7 @@ def scenario_snapshot(scenario):
         "period_start",
         "period_end",
         "preferences",
+        "vikor_v",
         "is_demo",
     )
     return {field: primitive(getattr(scenario, field)) for field in fields}
@@ -130,19 +130,7 @@ def select_premises(scenario, premises=None):
 
 
 def criterion_preferences(preferences):
-    settings = {item["key"]: item for item in preferences}
-    largest_weight = max(float(item["weight"]) for item in preferences)
-    total = math.fsum(float(item["weight"]) / largest_weight for item in preferences)
-    return [
-        {
-            **criterion,
-            **settings[criterion["key"]],
-            "normalized_weight": float(settings[criterion["key"]]["weight"])
-            / largest_weight
-            / total,
-        }
-        for criterion in CRITERIA
-    ]
+    return _prepare_criteria(preferences)
 
 
 @transaction.atomic
@@ -169,15 +157,19 @@ def run_calculation(scenario, user):
     premises = list(Premise.objects.select_for_update().filter(owner=user))
     eligible, excluded = select_premises(scenario, premises)
     if len(eligible) >= 2:
-        result = calculate_promethee(eligible, scenario.preferences)
+        result = calculate_vikor(eligible, scenario.preferences, scenario.vikor_v)
         status = Calculation.Status.READY
     else:
         result = {
+            "method": "VIKOR",
+            "algorithm_version": ALGORITHM_VERSION,
+            "v": scenario.vikor_v,
             "ranking": [],
-            "matrix": [],
             "ids": [item["id"] for item in eligible],
             "criteria": criterion_preferences(scenario.preferences),
-            "pairwise": [],
+            "assessments": [],
+            "rankings": {"s": [], "r": [], "q": []},
+            "compromise": None,
         }
         status = Calculation.Status.INSUFFICIENT
     calculation = Calculation.objects.create(
@@ -189,6 +181,7 @@ def run_calculation(scenario, user):
         excluded=excluded,
         result=result,
         status=status,
+        algorithm_version=ALGORITHM_VERSION,
     )
     dispatch(CalculationCompleted(user.pk, calculation.pk, status, len(eligible)))
     return calculation

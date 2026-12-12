@@ -200,6 +200,7 @@ select { padding-right: 27px; }
 .criteria-table input { max-width: 150px; font-variant-numeric: tabular-nums; }
 .criteria-table .criterion strong { font-size: 13px; display: block; }
 .criteria-table .unit { display: block; font-size: 11px; color: var(--muted); margin-top: 5px; }
+.criteria-weights th:first-child { width: 70%; }
 .definition-list { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 15px 24px; font-size: 13px; margin: 0; }
 .definition-list dt { color: var(--muted); }
 .definition-list dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
@@ -219,6 +220,11 @@ select { padding-right: 27px; }
 .winner-score { display: flex; align-items: baseline; gap: 12px; margin-top: 20px; }
 .winner-score strong { font-size: 29px; font-weight: 500; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
 .winner-score span { font-size: 12px; color: var(--muted); }
+.compromise-list { list-style: none; padding: 0; margin: 20px 0 0; }
+.compromise-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 13px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.compromise-list li:last-child { padding-bottom: 0; }
+.compromise-score { color: var(--muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vikor-pair-table th:not(:first-child) { white-space: normal; min-width: 180px; }
 .summary-counts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 24px; }
 .summary-counts .number { font-size: 25px; font-weight: 500; }
 .summary-counts .label { font-size: 12px; color: var(--muted); }
@@ -341,6 +347,8 @@ select { padding-right: 27px; }
   .criteria-table td:nth-child(2)::before { content: "Вес"; }
   .criteria-table td:nth-child(3)::before { content: "Порог q"; }
   .criteria-table td:nth-child(4)::before { content: "Порог p"; }
+  .criteria-weights tr { grid-template-columns: minmax(0,1fr); }
+  .compromise-list li { flex-wrap: wrap; gap: 7px; }
   .definition-list { gap: 14px 18px; font-size: 12px; }
   .definition-list.wide { grid-template-columns: minmax(0,1fr); gap: 6px; }
   .definition-list.wide dd { margin-bottom: 12px; }

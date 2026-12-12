@@ -35,20 +35,18 @@
     <div class="card-heading"><h2>Приоритеты сравнения</h2><a class="small" href="{% url 'selection:scenario_update' scenario.pk %}">Изменить</a></div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Критерий</th><th class="numeric">Вес</th><th class="numeric">q</th><th class="numeric">p</th></tr></thead>
+        <thead><tr><th>Критерий</th><th class="numeric">Вес</th></tr></thead>
         <tbody>
           {% for row in criteria_preferences %}
           <tr>
             <td><span class="table-title">{{ row.label }}</span><span class="table-secondary">{{ row.unit }} · {% if row.direction == 'min' %}меньше лучше{% else %}больше лучше{% endif %}</span></td>
             <td class="numeric">{{ row.weight|floatformat:'2g' }}</td>
-            <td class="numeric">{{ row.q|floatformat:'2g' }}</td>
-            <td class="numeric">{{ row.p|floatformat:'2g' }}</td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
-    <div class="tabs-note">q — несущественная разница, p — полное предпочтение.</div>
+    <div class="tabs-note">Рейтинг рассчитывается методом VIKOR. Веса автоматически пересчитываются в доли. Параметр v = {{ scenario.vikor_v|floatformat:4 }}: большее значение усиливает влияние общего отставания, меньшее — худшего показателя с учётом веса.</div>
   </section>
 </div>
 <section class="card section-gap">
@@ -95,7 +93,7 @@
       <tbody>
         {% for calculation in calculations %}
         <tr>
-          <td>№ {{ calculation.pk }}</td>
+          <td>№ {{ calculation.pk }}<span class="table-secondary">{% if calculation.is_vikor %}VIKOR{% else %}PROMETHEE II · сохранённый расчёт{% endif %}</span></td>
           <td>{{ calculation.created_at|date:'d.m.Y, H:i' }}</td>
           <td>{% if calculation.status == 'ready' %}<span class="status-text">Рейтинг готов</span>{% else %}<span class="status-text warning">Недостаточно вариантов</span>{% endif %}</td>
           <td class="text-right"><a href="{% url 'selection:result_detail' calculation.pk %}">Открыть</a></td>

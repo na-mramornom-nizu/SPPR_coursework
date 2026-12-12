@@ -90,18 +90,18 @@ class ScenarioForm(StyledFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.regular_field_names = list(self.fields)
+        self.regular_field_names = [name for name in self.fields if name != "vikor_v"]
         saved = {item["key"]: item for item in self.instance.preferences or []}
         for criterion in CRITERIA:
             key = criterion["key"]
             settings = saved.get(key, criterion)
-            for suffix, label in (("weight", "Вес"), ("q", "Порог q"), ("p", "Порог p")):
-                self.fields[f"{key}_{suffix}"] = forms.FloatField(
-                    label=f"{criterion['label']}: {label.lower()}",
-                    min_value=0,
-                    initial=settings[suffix],
-                    widget=forms.NumberInput(attrs={"step": "any"}),
-                )
+            self.fields[f"{key}_weight"] = forms.FloatField(
+                label=f"{criterion['label']}: вес",
+                min_value=0,
+                initial=settings["weight"],
+                widget=forms.NumberInput(attrs={"step": "any"}),
+            )
+        self.fields["vikor_v"].widget.attrs["step"] = "any"
         self.style_fields()
         if not self.instance.pk:
             today = timezone.localdate()
@@ -117,7 +117,7 @@ class ScenarioForm(StyledFormMixin, forms.ModelForm):
         return [
             {
                 **criterion,
-                **{suffix: self[f"{criterion['key']}_{suffix}"] for suffix in ("weight", "q", "p")},
+                "weight": self[f"{criterion['key']}_weight"],
             }
             for criterion in CRITERIA
         ]
@@ -127,18 +127,17 @@ class ScenarioForm(StyledFormMixin, forms.ModelForm):
         preferences = []
         for criterion in CRITERIA:
             key = criterion["key"]
-            fields = {suffix: f"{key}_{suffix}" for suffix in ("weight", "q", "p")}
-            if not all(name in cleaned for name in fields.values()):
+            field_name = f"{key}_weight"
+            if field_name not in cleaned:
                 continue
-            values = {suffix: cleaned[name] for suffix, name in fields.items()}
-            for suffix, value in values.items():
-                if not math.isfinite(value):
-                    self.add_error(fields[suffix], "Введите конечное число.")
-            if values["p"] <= values["q"]:
-                self.add_error(fields["p"], "Порог p должен быть строго больше q.")
-            preferences.append({"key": key, **values})
+            weight = cleaned[field_name]
+            if not math.isfinite(weight):
+                self.add_error(field_name, "Введите конечное число.")
+            preferences.append({"key": key, "weight": weight})
+        if "vikor_v" in cleaned and not math.isfinite(cleaned["vikor_v"]):
+            self.add_error("vikor_v", "Введите конечное число от 0 до 1.")
         if len(preferences) == len(CRITERIA):
-            if sum(item["weight"] for item in preferences) <= 0:
+            if not any(item["weight"] > 0 for item in preferences):
                 self.add_error(None, "Хотя бы один критерий должен иметь положительный вес.")
             elif not self.errors:
                 self.instance.preferences = preferences

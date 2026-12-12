@@ -288,6 +288,8 @@ def results(request):
 @login_required
 def result_detail(request, pk):
     calculation = get_object_or_404(Calculation, owner=request.user, pk=pk)
+    if calculation.is_vikor:
+        return vikor_result_detail(request, calculation)
     eligible = [display_demo_metadata(item) for item in calculation.premises_snapshot]
     excluded = [display_demo_metadata(item) for item in calculation.excluded]
     snapshots = {str(item["id"]): item for item in eligible}
@@ -349,6 +351,74 @@ def result_detail(request, pk):
     )
 
 
+def vikor_result_detail(request, calculation):
+    result = calculation.result
+    eligible = [display_demo_metadata(item) for item in calculation.premises_snapshot]
+    excluded = [display_demo_metadata(item) for item in calculation.excluded]
+    snapshots = {str(item["id"]): item for item in eligible}
+    ranking = [
+        {**snapshots[str(row["id"])], **row} for row in result.get("ranking", [])
+    ]
+    rows_by_id = {str(row["id"]): row for row in ranking}
+    ids = list(rows_by_id)
+    pair_a = request.GET.get("a", ids[0] if ids else "")
+    pair_b = request.GET.get("b", ids[1] if len(ids) > 1 else "")
+    if pair_a not in ids:
+        pair_a = ids[0] if ids else ""
+    if pair_b not in ids:
+        pair_b = ids[1] if len(ids) > 1 else ""
+
+    assessments = {
+        str(item["id"]): {row["key"]: row for row in item["criteria"]}
+        for item in result.get("assessments", [])
+    }
+    pair_criteria = []
+    if pair_a and pair_b and pair_a != pair_b:
+        for criterion in result.get("criteria", []):
+            key = criterion["key"]
+            first = assessments[pair_a][key]
+            second = assessments[pair_b][key]
+            pair_criteria.append(
+                {
+                    **criterion,
+                    "a_value": first["value"],
+                    "b_value": second["value"],
+                    "a_gap": first["normalized_gap"],
+                    "b_gap": second["normalized_gap"],
+                    "a_weighted_gap": first["weighted_gap"],
+                    "b_weighted_gap": second["weighted_gap"],
+                }
+            )
+
+    compromise = result.get("compromise")
+    compromise_ids = {str(value) for value in compromise["ids"]} if compromise else set()
+    rankings = result.get("rankings", {})
+    return render(
+        request,
+        "selection/result_detail_vikor.html",
+        {
+            "calculation": calculation,
+            "ranking": ranking,
+            "leader": ranking[0] if ranking else None,
+            "eligible": eligible,
+            "excluded": excluded,
+            "criteria": result.get("criteria", []),
+            "v": result.get("v", calculation.scenario_snapshot.get("vikor_v")),
+            "compromise": compromise,
+            "compromise_rows": [row for row in ranking if str(row["id"]) in compromise_ids],
+            "rankings_s": [rows_by_id[str(value)] for value in rankings.get("s", [])],
+            "rankings_r": [rows_by_id[str(value)] for value in rankings.get("r", [])],
+            "pair_a": int(pair_a) if pair_a else None,
+            "pair_b": int(pair_b) if pair_b else None,
+            "pair_a_name": snapshots[pair_a]["name"] if pair_a else "",
+            "pair_b_name": snapshots[pair_b]["name"] if pair_b else "",
+            "pair_criteria": pair_criteria,
+            "scenario_snapshot": calculation.scenario_snapshot,
+            "status_message": "Для ранжирования нужны как минимум два подходящих помещения. Уточните требования или добавьте сопоставимые данные.",
+        },
+    )
+
+
 def safe_csv_cell(value):
     if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@", "\t", "\r")):
         return "'" + value
@@ -368,6 +438,11 @@ def result_csv(request, pk):
     )
     writer.writerow(["Статус", calculation.get_status_display()])
     writer.writerow([])
+    if calculation.is_vikor:
+        write_vikor_csv(writer, calculation)
+        response = HttpResponse("\ufeff" + buffer.getvalue(), content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="pvz-calculation-{calculation.pk}.csv"'
+        return response
     writer.writerow(
         [
             "Место",
@@ -422,6 +497,72 @@ def result_csv(request, pk):
     response = HttpResponse("\ufeff" + buffer.getvalue(), content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="pvz-calculation-{calculation.pk}.csv"'
     return response
+
+
+def write_vikor_csv(writer, calculation):
+    result = calculation.result
+
+    def write_row(values):
+        writer.writerow([safe_csv_cell(value) for value in values])
+
+    write_row(["Метод", "VIKOR", "Параметр v", result.get("v")])
+    write_row(
+        [
+            "Место по Q", "Помещение", "Адрес", "S", "R", "Q", "Место по S",
+            "Место по R", "Компромиссный вариант",
+            *[criterion["label"] for criterion in CRITERIA], "Источник", "Дата оценки",
+        ]
+    )
+    premises = {
+        item["id"]: display_demo_metadata(item) for item in calculation.premises_snapshot
+    }
+    for row in result.get("ranking", []):
+        premise = premises[row["id"]]
+        write_row(
+            [
+                row["rank"], row["name"], premise["address"], row["s"], row["r"], row["q"],
+                row["s_rank"], row["r_rank"], "Да" if row["in_compromise"] else "Нет",
+                *[premise[criterion["key"]] for criterion in CRITERIA],
+                premise["data_source"], premise["observed_on"],
+            ]
+        )
+    compromise = result.get("compromise")
+    if compromise:
+        write_row([])
+        write_row(["Проверка компромиссного решения"])
+        write_row(["Достаточное преимущество C1", "Да" if compromise["acceptable_advantage"] else "Нет"])
+        write_row(["Устойчивость C2", "Да" if compromise["acceptable_stability"] else "Нет"])
+        write_row(["Разрыв между первыми двумя Q", compromise["gap"], "DQ", compromise["dq"]])
+        write_row(["Единственный рекомендованный вариант", "Да" if compromise["unique"] else "Нет"])
+        write_row(["Компромиссные варианты"])
+        for identity in compromise["ids"]:
+            write_row([identity, premises[identity]["name"]])
+    write_row([])
+    write_row(["Исключённые помещения", "Адрес", "Причины"])
+    for snapshot in calculation.excluded:
+        premise = display_demo_metadata(snapshot)
+        write_row([premise["name"], premise["address"], "; ".join(premise["reasons"])])
+    write_row([])
+    write_row(["Критерий", "Вес", "Нормированный вес", "Лучшее значение", "Худшее значение"])
+    for criterion in result.get("criteria", []):
+        write_row(
+            [
+                criterion["label"], criterion["weight"], criterion["normalized_weight"],
+                criterion.get("best", ""), criterion.get("worst", ""),
+            ]
+        )
+    write_row([])
+    write_row(["Отставания по критериям"])
+    write_row(["Помещение", "Критерий", "Значение", "Лучшее", "Худшее", "Нормированное отставание", "Вклад с весом"])
+    for assessment in result.get("assessments", []):
+        for criterion in assessment["criteria"]:
+            write_row(
+                [
+                    premises[assessment["id"]]["name"], criterion["label"], criterion["value"],
+                    criterion["best"], criterion["worst"], criterion["normalized_gap"],
+                    criterion["weighted_gap"],
+                ]
+            )
 
 
 @login_required

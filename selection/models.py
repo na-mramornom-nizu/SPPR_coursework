@@ -12,7 +12,7 @@ from django.utils import timezone
 def default_preferences():
     from .domain import CRITERIA
 
-    return [{key: criterion[key] for key in ("key", "weight", "q", "p")} for criterion in CRITERIA]
+    return [{key: criterion[key] for key in ("key", "weight")} for criterion in CRITERIA]
 
 
 class OwnedRecord(models.Model):
@@ -193,6 +193,16 @@ class Scenario(OwnedRecord):
     period_start = models.DateField("Единое начало периода измерения потока")
     period_end = models.DateField("Единый конец периода измерения потока")
     preferences = models.JSONField("Настройки критериев", default=default_preferences)
+    vikor_v = models.FloatField(
+        "Баланс VIKOR (v)",
+        default=7 / 12,
+        validators=[MinValueValidator(0), MaxValueValidator(1)],
+        help_text=(
+            "Число от 0 до 1: вес суммарного отставания по всем критериям. "
+            "Оставшаяся доля учитывает наибольшее отставание по одному критерию. "
+            "По умолчанию — 7/12."
+        ),
+    )
     is_demo = models.BooleanField("Учебный сценарий", default=False)
     demo_key = models.CharField(max_length=40, blank=True, editable=False)
 
@@ -244,6 +254,11 @@ class Scenario(OwnedRecord):
         if self.period_start and self.period_end and self.period_start > self.period_end:
             errors["period_end"] = "Конец периода не может быть раньше начала."
         try:
+            if not math.isfinite(self.vikor_v) or not 0 <= self.vikor_v <= 1:
+                raise ValueError
+        except (ValueError, TypeError, OverflowError):
+            errors["vikor_v"] = "Введите конечное число от 0 до 1."
+        try:
             if not isinstance(self.preferences, list) or len(self.preferences) != len(CRITERIA):
                 raise ValueError
             required_keys = {criterion["key"] for criterion in CRITERIA}
@@ -251,20 +266,17 @@ class Scenario(OwnedRecord):
                 raise ValueError
             total = 0.0
             for item in self.preferences:
-                weight, q, p = (float(item[key]) for key in ("weight", "q", "p"))
-                if (
-                    not all(math.isfinite(value) for value in (weight, q, p))
-                    or weight < 0
-                    or q < 0
-                    or p <= q
-                ):
+                if isinstance(item["weight"], (bool, str, bytes)):
+                    raise ValueError
+                weight = float(item["weight"])
+                if not math.isfinite(weight) or weight < 0:
                     raise ValueError
                 total += weight
             if total <= 0:
                 raise ValueError
-        except (ValueError, TypeError, KeyError):
+        except (ValueError, TypeError, KeyError, OverflowError):
             errors["preferences"] = (
-                "Нужны шесть критериев: веса неотрицательны, хотя бы один положителен, пороги 0 ≤ q < p."
+                "Нужны шесть критериев: веса — конечные неотрицательные числа, хотя бы один положителен."
             )
         if errors:
             raise ValidationError(errors)
@@ -292,7 +304,7 @@ class Calculation(models.Model):
     result = models.JSONField("Результат", default=dict)
     status = models.CharField("Статус", max_length=20, choices=Status.choices)
     algorithm_version = models.CharField(
-        "Версия алгоритма", max_length=80, default="promethee-ii-linear-v1"
+        "Версия алгоритма", max_length=80, default="vikor-v1"
     )
     created_at = models.DateTimeField("Выполнено", auto_now_add=True)
 
@@ -313,6 +325,10 @@ class Calculation(models.Model):
     @property
     def excluded_count(self):
         return len(self.excluded)
+
+    @property
+    def is_vikor(self):
+        return self.algorithm_version.startswith("vikor-")
 
     def get_absolute_url(self):
         return reverse("selection:result_detail", args=[self.pk])
