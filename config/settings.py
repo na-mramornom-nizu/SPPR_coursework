@@ -7,7 +7,8 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-DEBUG = os.getenv("DJANGO_DEBUG", "False").lower() in {"true", "1", "yes"}
+IS_RENDER = os.getenv("RENDER", "").lower() == "true"
+DEBUG = not IS_RENDER and os.getenv("DJANGO_DEBUG", "False").lower() in {"true", "1", "yes"}
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY or SECRET_KEY == "replace-with-a-long-random-secret":
     raise ImproperlyConfigured("Задайте DJANGO_SECRET_KEY в .env или окружении.")
@@ -21,6 +22,14 @@ CSRF_TRUSTED_ORIGINS = [
     for origin in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
     if origin.strip()
 ]
+if IS_RENDER:
+    render_hostname = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip()
+    if render_hostname:
+        if render_hostname not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(render_hostname)
+        render_origin = f"https://{render_hostname}"
+        if render_origin not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS.append(render_origin)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -95,9 +104,11 @@ SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
-SESSION_COOKIE_SECURE = os.getenv("DJANGO_SECURE_COOKIES", "False").lower() == "true"
+SESSION_COOKIE_SECURE = IS_RENDER or os.getenv("DJANGO_SECURE_COOKIES", "False").lower() == "true"
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
-SECURE_SSL_REDIRECT = os.getenv("DJANGO_HTTPS_ONLY", "False").lower() == "true"
+SECURE_SSL_REDIRECT = IS_RENDER or os.getenv("DJANGO_HTTPS_ONLY", "False").lower() == "true"
+# Render terminates TLS at its proxy; local servers must not trust this header.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if IS_RENDER else None
 SECURE_HSTS_SECONDS = int(os.getenv("DJANGO_HSTS_SECONDS", "0"))
 LOGGING = {
     "version": 1,

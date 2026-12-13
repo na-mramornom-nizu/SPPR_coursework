@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: moy-punkt
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    autoDeployTrigger: commit
+    healthCheckPath: /accounts/login/
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: POSTGRES_HOST
+        fromDatabase:
+          name: moy-punkt-db
+          property: host
+      - key: POSTGRES_PORT
+        fromDatabase:
+          name: moy-punkt-db
+          property: port
+      - key: POSTGRES_DB
+        fromDatabase:
+          name: moy-punkt-db
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: moy-punkt-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: moy-punkt-db
+          property: password
+
+databases:
+  - name: moy-punkt-db
+    plan: free
+    region: frankfurt
+    databaseName: moy_punkt
+    user: moy_punkt
+    postgresMajorVersion: "16"
+    ipAllowList: []
