@@ -5,6 +5,7 @@
   <div><h1>Помещения</h1><p>{% if query or city %}Найдено{% else %}В каталоге{% endif %}: {{ premises|length }}{% if city %} · {{ city }}{% endif %}</p></div>
   <a class="btn btn-primary" href="{% url 'selection:premise_create' %}">Добавить помещение</a>
 </div>
+<div class="info-callout compact"><strong>Здесь собраны варианты для сравнения.</strong><p>Нажмите название, чтобы посмотреть показатели помещения. Для расчёта откройте «Сценарии»: там задаются требования и важность критериев.</p></div>
 <div class="catalog-layout{% if not premises %} catalog-empty{% endif %}">
   <section class="catalog-main" aria-label="Каталог помещений">
     <form class="filters" method="get">

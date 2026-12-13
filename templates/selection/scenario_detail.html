@@ -1,108 +1,38 @@
 {% extends 'base.html' %}
 {% block title %}{{ scenario.name }}{% endblock %}
 {% block content %}
-<div class="breadcrumb"><a href="{% url 'selection:scenarios' %}">Сценарии</a><span>/</span><span>{{ scenario.name }}</span></div>
-<div class="page-heading">
-  <div><h1>{{ scenario.name }}</h1><p>{{ scenario.city }}{% if scenario.district %} · {{ scenario.district }}{% endif %}</p></div>
-  <div class="actions">
-    <a class="btn" href="{% url 'selection:scenario_update' scenario.pk %}">Настроить</a>
-    <form method="post" action="{% url 'selection:calculate' scenario.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Рассчитать рейтинг</button></form>
-  </div>
+<nav class="breadcrumb" aria-label="Хлебные крошки"><a href="{% url 'selection:scenarios' %}">Сценарии</a><span aria-hidden="true">/</span><span>{{ scenario.name }}</span></nav>
+<header class="page-heading page-hero">
+  <div><span class="page-eyebrow">Сценарий выбора · VIKOR</span><h1>{{ scenario.name }}</h1><p>{{ scenario.city }}{% if scenario.district %} · {{ scenario.district }}{% endif %}. Проверьте условия и запустите сравнение по текущим данным каталога.</p></div>
+  <div class="actions"><a class="btn" href="{% url 'selection:scenario_update' scenario.pk %}">Настроить</a><form method="post" action="{% url 'selection:calculate' scenario.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Рассчитать рейтинг</button></form></div>
+</header>
+<div class="metric-tiles">
+  <div class="metric-tile"><span class="metric-label">Прошли обязательный отбор</span><strong class="metric-value">{{ eligible|length }}</strong><p class="metric-description">Именно эти помещения сравнит VIKOR.</p></div>
+  <div class="metric-tile"><span class="metric-label">Не соответствуют условиям</span><strong class="metric-value">{{ excluded|length }}</strong><p class="metric-description">{% if excluded %}<a href="#excluded-premises">Посмотреть причины исключения</a>{% else %}Все помещения соответствуют условиям.{% endif %}</p></div>
+  <div class="metric-tile"><span class="metric-label">Вес стратегии большинства критериев</span><strong class="metric-value">v = {{ scenario.vikor_v|floatformat:4 }}</strong><p class="metric-description">Баланс суммарного отклонения и максимального индивидуального сожаления.</p></div>
 </div>
-<div class="context-line"><span><strong>{{ eligible|length }}</strong> помещений для сравнения</span><span><strong>{{ excluded|length }}</strong> исключено по условиям</span></div>
-{% if eligible|length < 2 %}
-<div class="notice notice-amber">Для рейтинга нужны как минимум два помещения. Измените условия или добавьте варианты в каталог. Расчёт сохранит причины исключения.</div>
-{% endif %}
+<ol class="journey section-gap" aria-label="Что произойдёт при запуске">
+  <li class="journey-step"><span class="step-number">1</span><div><strong>Отбор по условиям</strong><p>Проверим бюджет, помещение и сопоставимость данных.</p></div></li>
+  <li class="journey-step"><span class="step-number">2</span><div><strong>Оценки S, R и Q</strong><p>Учтём значения шести критериев и их веса.</p></div></li>
+  <li class="journey-step"><span class="step-number">3</span><div><strong>Рекомендация с объяснением</strong><p>Покажем один вариант или множество компромиссных решений.</p></div></li>
+</ol>
+{% if eligible|length < 2 %}<div class="info-callout notice notice-amber"><strong>Для сравнения нужны хотя бы два помещения.</strong> Измените условия или добавьте варианты в каталог. Если запустить расчёт сейчас, он сохранит причины исключения без рейтинга.</div>{% endif %}
 <div class="detail-grid section-gap">
-  <section class="card">
-    <div class="card-heading"><h2>Обязательные условия</h2></div>
-    <div class="card-body">
-      <dl class="definition-list">
-        <dt>Аренда до</dt><dd>{{ scenario.max_rent|floatformat:'0g' }} ₽/мес.</dd>
-        <dt>Подготовка до</dt><dd>{{ scenario.max_renovation|floatformat:'0g' }} ₽</dd>
-        <dt>Площадь</dt><dd>от {{ scenario.min_area|floatformat:'0g' }}{% if scenario.max_area %} до {{ scenario.max_area|floatformat:'0g' }}{% endif %} м²</dd>
-        <dt>Этаж</dt><dd>{% if scenario.required_floor != None %}{{ scenario.required_floor }}{% else %}Любой{% endif %}</dd>
-        <dt>Отдельный вход</dt><dd>{{ scenario.require_separate_entrance|yesno:'Обязателен,Не обязателен' }}</dd>
-        <dt>Без ступеней</dt><dd>{{ scenario.require_step_free|yesno:'Обязательно,Не обязательно' }}</dd>
-        <dt>Время доступа</dt><dd>{{ scenario.required_open_hour|stringformat:'02d' }}:00–{{ scenario.required_close_hour|stringformat:'02d' }}:00</dd>
-        <dt>Радиус населения</dt><dd>{{ scenario.catchment_radius_m }} м</dd>
-        <dt>Радиус конкурентов</dt><dd>{{ scenario.competitor_radius_m }} м</dd>
-        <dt>Период наблюдений</dt><dd>{{ scenario.period_start|date:'d.m.Y' }}–{{ scenario.period_end|date:'d.m.Y' }}</dd>
-      </dl>
-    </div>
-  </section>
-  <section class="card">
-    <div class="card-heading"><h2>Приоритеты сравнения</h2><a class="small" href="{% url 'selection:scenario_update' scenario.pk %}">Изменить</a></div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Критерий</th><th class="numeric">Вес</th></tr></thead>
-        <tbody>
-          {% for row in criteria_preferences %}
-          <tr>
-            <td><span class="table-title">{{ row.label }}</span><span class="table-secondary">{{ row.unit }} · {% if row.direction == 'min' %}меньше лучше{% else %}больше лучше{% endif %}</span></td>
-            <td class="numeric">{{ row.weight|floatformat:'2g' }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    <div class="tabs-note">Рейтинг рассчитывается методом VIKOR. Веса автоматически пересчитываются в доли. Параметр v = {{ scenario.vikor_v|floatformat:4 }}: большее значение усиливает влияние общего отставания, меньшее — худшего показателя с учётом веса.</div>
-  </section>
+  <section class="card step-card" id="scenario-conditions"><div class="card-heading"><div><span class="page-eyebrow">Допуск к сравнению</span><h2>Обязательные условия</h2></div></div><div class="card-body"><p class="small muted">Каждое помещение должно выполнить все эти требования.</p><dl class="definition-list space-top">
+    <dt>Аренда до</dt><dd>{{ scenario.max_rent|floatformat:'0g' }} ₽/мес.</dd><dt>Подготовка до</dt><dd>{{ scenario.max_renovation|floatformat:'0g' }} ₽</dd><dt>Площадь</dt><dd>от {{ scenario.min_area|floatformat:'0g' }}{% if scenario.max_area %} до {{ scenario.max_area|floatformat:'0g' }}{% endif %} м²</dd><dt>Этаж</dt><dd>{% if scenario.required_floor != None %}{{ scenario.required_floor }}{% else %}Любой{% endif %}</dd><dt>Отдельный вход</dt><dd>{{ scenario.require_separate_entrance|yesno:'Обязателен,Не обязателен' }}</dd><dt>Без ступеней</dt><dd>{{ scenario.require_step_free|yesno:'Обязательно,Не обязательно' }}</dd><dt>Время доступа</dt><dd>{{ scenario.required_open_hour|stringformat:'02d' }}:00–{{ scenario.required_close_hour|stringformat:'02d' }}:00</dd><dt>Радиус населения</dt><dd>{{ scenario.catchment_radius_m }} м</dd><dt>Радиус конкурентов</dt><dd>{{ scenario.competitor_radius_m }} м</dd><dt>Период наблюдений</dt><dd>{{ scenario.period_start|date:'d.m.Y' }}–{{ scenario.period_end|date:'d.m.Y' }}</dd>
+  </dl></div></section>
+  <section class="card step-card"><div class="card-heading"><div><span class="page-eyebrow">Выбор среди подходящих</span><h2>Приоритеты сравнения</h2></div><a class="small" href="{% url 'selection:scenario_update' scenario.pk %}#criterion-weights">Изменить</a></div><div class="table-wrap"><table class="preference-table"><caption class="visually-hidden">Веса и нормированные доли критериев</caption><thead><tr><th scope="col">Критерий</th><th scope="col" class="numeric">Вес</th><th scope="col" class="numeric">Нормированный вес</th></tr></thead><tbody>
+    {% for row in criteria_preferences %}<tr><th scope="row"><span class="table-title">{{ row.label }}</span><span class="table-secondary">{{ row.unit }} · {% if row.direction == 'min' %}меньше лучше{% else %}больше лучше{% endif %}</span></th><td class="numeric">{{ row.weight|stringformat:'.12g' }}</td><td class="numeric">{{ row.normalized_weight|stringformat:'.12g' }}</td></tr>{% endfor %}
+  </tbody></table></div><div class="tabs-note">Нормированный вес — вес, разделённый на сумму всех весов. Например, вес 3 при сумме 10 даст долю 0,3. Нулевой вес убирает влияние критерия на оценки, но не отменяет обязательные условия.</div></section>
 </div>
-<section class="card section-gap">
-  <div class="card-heading"><h2>Подходящие помещения</h2><span class="muted small">{{ eligible|length }} вариантов</span></div>
-  {% if eligible %}
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Помещение</th><th class="numeric">Аренда, ₽/мес.</th><th class="numeric">Подготовка, ₽</th><th class="numeric">Поток, чел./день</th><th class="numeric">Население</th><th class="numeric">ПВЗ рядом</th><th class="numeric">Доступность</th></tr></thead>
-      <tbody>
-        {% for item in eligible %}
-        <tr>
-          <td><a class="table-title" href="{% url 'selection:premise_detail' item.id %}">{{ item.name }}</a><span class="table-secondary">{{ item.address }}</span></td>
-          <td class="numeric">{{ item.rent|floatformat:'0g' }}</td>
-          <td class="numeric">{{ item.renovation|floatformat:'0g' }}</td>
-          <td class="numeric">{{ item.footfall|floatformat:'0g' }}</td>
-          <td class="numeric">{{ item.population|floatformat:'0g' }}</td>
-          <td class="numeric">{{ item.competitors|floatformat:'0g' }}</td>
-          <td class="numeric">{{ item.accessibility|floatformat:'0' }} / 5</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% else %}
-  <div class="empty"><h3>Подходящих помещений нет</h3><p>Проверьте условия сценария и причины исключения.</p></div>
-  {% endif %}
+<details class="disclosure help-details section-gap"><summary>Что означает параметр v = {{ scenario.vikor_v|floatformat:4 }}</summary><div class="card-body prose help-copy"><p>VIKOR сопоставляет два взгляда на недостатки помещения: S — суммарное взвешенное отклонение от лучших значений и R — максимальное индивидуальное сожаление, то есть самый большой взвешенный проигрыш по одному критерию. Компромиссный показатель Q объединяет их нормированные значения.</p><p class="space-top">v — вес стратегии большинства критериев: при v = 1 учитывается только нормированный S, при v = 0 — только нормированный R. При v = 0,5 веса равны. Исходное значение для шести критериев по книге: (n + 1) / (2n) = 7/12 ≈ 0,5833.</p><p class="space-top">Для S, R и Q меньшее значение лучше. Оценки показывают относительное положение среди допущенных помещений; они не являются вероятностью успеха или прогнозом прибыли.</p></div></details>
+<section class="card section-gap"><div class="card-heading"><div><span class="page-eyebrow">Текущие данные каталога</span><h2>Подходящие помещения</h2></div><span class="pill">{{ eligible|length }} вариантов</span></div>
+  {% if eligible %}<div class="table-wrap"><table><caption class="visually-hidden">Показатели помещений, которые пройдут в расчёт</caption><thead><tr><th scope="col">Помещение</th><th scope="col" class="numeric">Аренда, ₽/мес.</th><th scope="col" class="numeric">Подготовка, ₽</th><th scope="col" class="numeric">Поток, чел./день</th><th scope="col" class="numeric">Население</th><th scope="col" class="numeric">ПВЗ рядом</th><th scope="col" class="numeric">Удобство входа</th></tr></thead><tbody>
+    {% for item in eligible %}<tr><th scope="row"><a class="table-title" href="{% url 'selection:premise_detail' item.id %}">{{ item.name }}</a><span class="table-secondary">{{ item.address }}</span></th><td class="numeric">{{ item.rent|floatformat:'0g' }}</td><td class="numeric">{{ item.renovation|floatformat:'0g' }}</td><td class="numeric">{{ item.footfall|floatformat:'0g' }}</td><td class="numeric">{{ item.population|floatformat:'0g' }}</td><td class="numeric">{{ item.competitors|floatformat:'0g' }}</td><td class="numeric">{{ item.accessibility|floatformat:'0' }} / 5</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty"><h3>Подходящих помещений нет</h3><p>Проверьте условия сценария и причины исключения.</p><a class="btn" href="{% url 'selection:scenario_update' scenario.pk %}">Изменить условия</a></div>{% endif %}
+  <div class="card-footer"><p class="small muted">Расчёт сохранит текущие значения и настройки в истории.</p><form method="post" action="{% url 'selection:calculate' scenario.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Рассчитать рейтинг</button></form></div>
 </section>
-{% if excluded %}
-<details class="disclosure">
-  <summary>Исключённые помещения <span class="muted small">{{ excluded|length }}</span></summary>
-  <ul class="excluded-list">
-    {% for item in excluded %}
-    <li><strong>{{ item.name }}</strong><span class="table-secondary">{{ item.address }}</span><div class="reasons">{% for reason in item.reasons %}<span>{{ reason }}</span>{% endfor %}</div></li>
-    {% endfor %}
-  </ul>
-</details>
-{% endif %}
-{% if calculations %}
-<section class="card section-gap">
-  <div class="card-heading"><h2>Расчёты по сценарию</h2><a class="small" href="{% url 'selection:results' %}">Вся история</a></div>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Расчёт</th><th>Дата</th><th>Статус</th><th><span class="visually-hidden">Действие</span></th></tr></thead>
-      <tbody>
-        {% for calculation in calculations %}
-        <tr>
-          <td>№ {{ calculation.pk }}<span class="table-secondary">{% if calculation.is_vikor %}VIKOR{% else %}PROMETHEE II · сохранённый расчёт{% endif %}</span></td>
-          <td>{{ calculation.created_at|date:'d.m.Y, H:i' }}</td>
-          <td>{% if calculation.status == 'ready' %}<span class="status-text">Рейтинг готов</span>{% else %}<span class="status-text warning">Недостаточно вариантов</span>{% endif %}</td>
-          <td class="text-right"><a href="{% url 'selection:result_detail' calculation.pk %}">Открыть</a></td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</section>
-{% endif %}
+{% if excluded %}<details class="disclosure" id="excluded-premises" {% if eligible|length < 2 %}open{% endif %}><summary>Исключённые помещения <span class="muted small">{{ excluded|length }}</span></summary><div class="card-body prose"><p>Эти варианты не участвуют в оценках S, R и Q. Причины относятся к текущим условиям сценария.</p></div><ul class="excluded-list">{% for item in excluded %}<li><strong>{{ item.name }}</strong><span class="table-secondary">{{ item.address }}</span><div class="reasons">{% for reason in item.reasons %}<span>{{ reason }}</span>{% endfor %}</div></li>{% endfor %}</ul></details>{% endif %}
+{% if calculations %}<section class="card section-gap"><div class="card-heading"><div><span class="page-eyebrow">Сохранённые снимки данных</span><h2>Расчёты по сценарию</h2></div><a class="small" href="{% url 'selection:results' %}">Вся история</a></div><div class="table-wrap"><table><thead><tr><th scope="col">Расчёт</th><th scope="col">Дата</th><th scope="col">Статус</th><th scope="col"><span class="visually-hidden">Действие</span></th></tr></thead><tbody>{% for calculation in calculations %}<tr><th scope="row">№ {{ calculation.pk }}<span class="table-secondary">{% if calculation.is_vikor %}VIKOR{% else %}PROMETHEE II · сохранённый расчёт{% endif %}</span></th><td>{{ calculation.created_at|date:'d.m.Y, H:i' }}</td><td>{% if calculation.status == 'ready' %}<span class="status-text">Рейтинг готов</span>{% else %}<span class="status-text warning">Недостаточно вариантов</span>{% endif %}</td><td class="text-right"><a href="{% url 'selection:result_detail' calculation.pk %}">Открыть</a></td></tr>{% endfor %}</tbody></table></div><div class="tabs-note">Изменения сценария или каталога не переписывают эти результаты. Значения Q из разных расчётов напрямую не сравниваются: набор помещений и приоритеты могут отличаться.</div></section>{% endif %}
 <div class="actions section-gap"><a class="small muted" href="{% url 'selection:scenario_delete' scenario.pk %}">Удалить сценарий</a></div>
 {% endblock %}

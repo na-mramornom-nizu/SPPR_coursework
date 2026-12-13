@@ -10,9 +10,9 @@
   <section class="card">
     <div class="card-heading"><h2>Показатели для сравнения</h2></div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Показатель</th><th class="numeric">Значение</th><th>Предпочтение</th></tr></thead>
+      <thead><tr><th>Критерий</th><th class="numeric">Значение</th><th>Направление</th></tr></thead>
       <tbody>{% for row in metric_rows %}
-        <tr><td>{{ row.label }}</td><td class="numeric">{{ row.value|floatformat:'0g' }} <span class="muted">{{ row.unit }}</span></td><td class="small muted">{% if row.direction == 'min' %}Меньше{% else %}Больше{% endif %}</td></tr>
+        <tr><td>{{ row.label }}</td><td class="numeric">{{ row.value|floatformat:'0g' }} <span class="muted">{{ row.unit }}</span></td><td class="small muted">{% if row.direction == 'min' %}Меньше{% else %}Больше{% endif %} — лучше</td></tr>
       {% endfor %}</tbody>
     </table></div>
   </section>

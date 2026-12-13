@@ -2,10 +2,11 @@
 {% block title %}Сценарии{% endblock %}
 {% block content %}
 <div class="page-heading">
-  <div><h1>Сценарии</h1><p>Требования к помещению и приоритеты сравнения.</p></div>
+  <div><h1>Сценарии</h1><p>Сохранённые условия выбора: какие помещения подходят и какие критерии важнее.</p></div>
   <a class="btn btn-primary" href="{% url 'selection:scenario_create' %}">Создать сценарий</a>
 </div>
 <section class="card">
+  <div class="tabs-note"><strong>Сначала отбор, затем VIKOR.</strong> Обязательные требования исключают неподходящие помещения. Веса определяют важность критериев у оставшихся. Создайте несколько сценариев, чтобы рассмотреть разные приоритеты.</div>
   {% if scenarios %}
   <div class="table-wrap">
     <table>

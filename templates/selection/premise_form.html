@@ -3,6 +3,7 @@
 {% block content %}
 <div class="breadcrumb"><a href="{% url 'selection:premises' %}">Помещения</a><span>/</span>{{ title }}</div><div class="page-heading"><div><h1>{{ title }}</h1><p>Характеристики, стоимость и источники показателей.</p></div></div>
 <form method="post" class="form-layout" novalidate>
+  <div class="info-callout compact"><strong>Одна карточка — одно помещение.</strong><p>Условия размещения нужны для обязательного отбора, а шесть показателей — для VIKOR. Указывайте фактические значения: важность каждого критерия задаётся позже, в сценарии.</p></div>
   {% csrf_token %}{% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
   {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
   <div class="card">

@@ -13,6 +13,11 @@
   <a href="{% url 'selection:scenarios' %}">Сценарии: <strong>{{ scenarios_count }}</strong></a>
   <a href="{% url 'selection:results' %}">Расчёты: <strong>{{ calculations_count }}</strong></a>
 </nav>
+<section class="journey" aria-label="Путь к выбору помещения">
+  <a class="step-card" href="{% url 'selection:premises' %}"><span class="step-number">01</span><div><h2>Соберите варианты</h2><p>Добавьте хотя бы два помещения с сопоставимыми показателями.</p></div><span class="step-arrow" aria-hidden="true">↗</span></a>
+  <a class="step-card" href="{% url 'selection:scenario_create' %}"><span class="step-number">02</span><div><h2>Задайте условия</h2><p>Сценарий объединяет обязательные требования и важность критериев.</p></div><span class="step-arrow" aria-hidden="true">↗</span></a>
+  <a class="step-card" href="{% url 'selection:results' %}"><span class="step-number">03</span><div><h2>Сравните решения</h2><p>Получите рекомендацию VIKOR и понятное объяснение результата.</p></div><span class="step-arrow" aria-hidden="true">↗</span></a>
+</section>
 {% if latest_scenario %}
 <section class="card continuation">
   <div><span class="small muted">Последний сценарий</span><h2>{{ latest_scenario.name }}</h2><p class="small muted">{{ latest_scenario.city }}{% if latest_scenario.district %} · {{ latest_scenario.district }}{% endif %}</p></div>
@@ -22,7 +27,7 @@
 <section class="card">
   <div class="empty">
     <h2>Начните с помещений</h2>
-    <p>Добавьте варианты, затем задайте требования и приоритеты для сравнения.</p>
+    <p>Добавьте варианты вручную или загрузите готовый пример ниже. Все термины и шаги объясняются в сервисе.</p>
     <a class="btn btn-primary" href="{% url 'selection:premise_create' %}">Добавить помещение</a>
   </div>
 </section>

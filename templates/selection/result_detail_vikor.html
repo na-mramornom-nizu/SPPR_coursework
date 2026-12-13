@@ -1,232 +1,73 @@
 {% extends 'base.html' %}
 {% block title %}Результат VIKOR — {{ calculation.scenario_name }}{% endblock %}
 {% block content %}
-<div class="breadcrumb"><a href="{% url 'selection:results' %}">Расчёты</a><span>/</span><span>№ {{ calculation.pk }}</span></div>
-<div class="page-heading">
-  <div>
-    <h1>Результат сравнения</h1>
-    <p>{{ calculation.scenario_name }} · VIKOR · {{ calculation.created_at|date:'d.m.Y, H:i' }}</p>
-  </div>
-  <div class="actions">
-    <a class="btn" href="{% url 'selection:result_csv' calculation.pk %}">Скачать CSV</a>
-    {% if calculation.scenario_id %}<a class="btn btn-primary" href="{% url 'selection:scenario_detail' calculation.scenario_id %}">Открыть сценарий</a>{% endif %}
-  </div>
-</div>
+<nav class="breadcrumb" aria-label="Хлебные крошки"><a href="{% url 'selection:results' %}">Расчёты</a><span aria-hidden="true">/</span><span>№ {{ calculation.pk }}</span></nav>
+<header class="page-heading page-hero">
+  <div><span class="page-eyebrow">VIKOR · сохранённый результат</span><h1>Результат выбора помещения</h1><p>{{ calculation.scenario_name }} · {{ calculation.created_at|date:'d.m.Y, H:i' }}. Условия и показатели сохранены на момент этого расчёта.</p></div>
+  <div class="actions"><a class="btn" href="#calculation-settings">Настройки расчёта</a><a class="btn" href="{% url 'selection:result_csv' calculation.pk %}">Скачать CSV</a></div>
+</header>
 {% if calculation.status == 'ready' %}
-<div class="result-summary">
-  <section class="card winner-card">
-    {% if compromise.unique %}
-    <span class="small muted">Рекомендованное помещение</span>
-    <h2>{{ leader.name }}</h2>
-    <p>{{ leader.address }}</p>
-    <div class="winner-score"><strong>{{ leader.q|floatformat:4 }}</strong><span>оценка Q · меньше лучше</span></div>
-    <p class="space-top">Первое по Q; выполнены оба условия компромиссного решения.</p>
-    {% else %}
-    <span class="small muted">Рекомендация VIKOR</span>
-    <h2>Компромиссные варианты</h2>
-    <p>Условия для единственной рекомендации не выполнены. Рассмотрите эти помещения вместе.</p>
-    <ul class="compromise-list">
-      {% for item in compromise_rows %}
-      <li><div><strong>{{ item.name }}</strong><span class="table-secondary">{{ item.address }}</span></div><span class="compromise-score">Q = {{ item.q|floatformat:4 }}</span></li>
-      {% endfor %}
-    </ul>
-    {% endif %}
-  </section>
-  <section class="card">
-    <div class="card-body">
-      <h2>Условия сравнения</h2>
-      <div class="context-line space-top"><span>{{ eligible|length }} помещений</span><span>{{ excluded|length }} исключено</span></div>
-      <dl class="definition-list">
-        <dt>Расположение</dt><dd>{{ scenario_snapshot.city }}{% if scenario_snapshot.district %}, {{ scenario_snapshot.district }}{% endif %}</dd>
-        <dt>Аренда до</dt><dd>{{ scenario_snapshot.max_rent|floatformat:'0g' }} ₽/мес.</dd>
-        <dt>Подготовка до</dt><dd>{{ scenario_snapshot.max_renovation|floatformat:'0g' }} ₽</dd>
-        <dt>Баланс оценок v</dt><dd>{{ v|floatformat:4 }}</dd>
-      </dl>
-    </div>
-  </section>
-</div>
-<section class="card">
-  <div class="card-heading"><h2>Рейтинг помещений</h2><span class="muted small">По возрастанию Q · меньше лучше</span></div>
-  <div class="table-wrap">
-    <table class="ranking-table">
-      <thead><tr><th>Место по Q</th><th>Помещение</th><th class="numeric">Q</th><th class="numeric">S · общее отставание</th><th class="numeric">R · худший показатель</th></tr></thead>
-      <tbody>
-        {% for item in ranking %}
-        <tr>
-          <td class="rank-cell"><span class="rank-badge {% if item.rank == 1 %}first{% endif %}">{{ item.rank }}</span></td>
-          <td><span class="table-title">{{ item.name }}</span><span class="table-secondary">{{ item.address }}</span>{% if item.in_compromise %}<span class="badge badge-teal">{% if compromise.unique %}Рекомендовано{% else %}В компромиссном наборе{% endif %}</span>{% endif %}</td>
-          <td class="numeric"><strong>{{ item.q|floatformat:4 }}</strong></td>
-          <td class="numeric">{{ item.s|floatformat:4 }}<span class="table-secondary">Место по S: {{ item.s_rank }}</span></td>
-          <td class="numeric">{{ item.r|floatformat:4 }}<span class="table-secondary">Место по R: {{ item.r_rank }}</span></td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  <div class="tabs-note">S суммирует отставания по всем критериям с учётом весов, R показывает самое большое из них. Q объединяет нормированные S и R с параметром v. Для всех трёх оценок меньшее значение лучше. Равные оценки получают одинаковое место.</div>
-</section>
-<section class="card section-gap">
-  <div class="card-heading"><h2>Проверка компромиссного решения</h2><span class="muted small">{% if compromise.unique %}Оба условия выполнены{% else %}Рекомендован набор вариантов{% endif %}</span></div>
-  <div class="card-body prose">
-    <p>Первое по Q — <strong>{{ leader.name }}</strong>. Единственная рекомендация возможна, если у этого помещения есть достаточное преимущество и его позиция устойчива.</p>
-  </div>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Условие</th><th>Проверка</th><th>Результат</th></tr></thead>
-      <tbody>
-        <tr>
-          <td><span class="table-title">C1 · достаточное преимущество</span><span class="table-secondary">Разница Q второго и первого варианта должна быть не меньше DQ = 1 / (m − 1), где m — число подходящих помещений.</span></td>
-          <td><span class="nowrap">Разрыв Q: {{ compromise.gap|floatformat:4 }}</span><span class="table-secondary nowrap">DQ: {{ compromise.dq|floatformat:4 }} · m = {{ eligible|length }}</span></td>
-          <td><span class="status-text {% if not compromise.acceptable_advantage %}warning{% endif %}">{% if compromise.acceptable_advantage %}Выполнено{% else %}Не выполнено{% endif %}</span></td>
-        </tr>
-        <tr>
-          <td><span class="table-title">C2 · устойчивая позиция</span><span class="table-secondary">Первое по Q помещение должно также занимать первое место по S или R.</span></td>
-          <td><span class="nowrap">Место по S: {{ leader.s_rank }}</span><span class="table-secondary nowrap">Место по R: {{ leader.r_rank }}</span></td>
-          <td><span class="status-text {% if not compromise.acceptable_stability %}warning{% endif %}">{% if compromise.acceptable_stability %}Выполнено{% else %}Не выполнено{% endif %}</span></td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-  <div class="tabs-note">
-    {% if compromise.unique %}Преимущество достаточно, а первое место подтверждено хотя бы одной из оценок S или R.
-    {% elif not compromise.acceptable_advantage %}Разрыв Q недостаточен. В компромиссный набор входят первое по Q помещение и следующие варианты, чьё отставание по Q от первого меньше DQ.{% if not compromise.acceptable_stability %} Условие устойчивости также не выполнено.{% endif %}
-    {% else %}Преимущество по Q достаточно, но условие устойчивости не выполнено. Компромиссный набор включает первые два помещения по Q.{% endif %}
-    Параметр v этого расчёта: {{ v|floatformat:4 }}.
-  </div>
-</section>
-<details class="disclosure" id="pair-comparison" {% if request.GET.a or request.GET.b %}open{% endif %}>
-  <summary>Сравнить два помещения</summary>
-  <form class="pair-selector" method="get" action="#pair-comparison">
-    <div class="field">
-      <label for="pair-a">Первое помещение</label>
-      <select id="pair-a" name="a">
-        {% for item in eligible %}<option value="{{ item.id }}" {% if item.id == pair_a %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
-      </select>
-    </div>
-    <div class="field">
-      <label for="pair-b">Второе помещение</label>
-      <select id="pair-b" name="b">
-        {% for item in eligible %}<option value="{{ item.id }}" {% if item.id == pair_b %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
-      </select>
-    </div>
-    <button class="btn" type="submit">Сравнить</button>
-  </form>
-  {% if pair_criteria %}
-  <div class="tabs-note">Оба помещения сравниваются с одними и теми же лучшими значениями среди всех прошедших отбор. Отставание 0 означает лучшее значение, 1 — худшее. Меньшее отставание и меньший вклад с весом лучше.</div>
-  <div class="table-wrap">
-    <table class="vikor-pair-table">
-      <thead><tr><th>Критерий</th><th class="numeric">Лучшее / худшее</th><th class="numeric">{{ pair_a_name }}</th><th class="numeric">{{ pair_b_name }}</th></tr></thead>
-      <tbody>
-        {% for row in pair_criteria %}
-        <tr>
-          <td><span class="table-title">{{ row.label }}</span><span class="table-secondary">{{ row.unit }} · {% if row.direction == 'min' %}меньше лучше{% else %}больше лучше{% endif %}</span></td>
-          <td class="numeric">{{ row.best|floatformat:'2g' }} / {{ row.worst|floatformat:'2g' }}</td>
-          <td class="numeric">{{ row.a_value|floatformat:'2g' }}<span class="table-secondary">Отставание: {{ row.a_gap|floatformat:4 }}</span><span class="table-secondary">Вклад с весом: {{ row.a_weighted_gap|floatformat:4 }}</span></td>
-          <td class="numeric">{{ row.b_value|floatformat:'2g' }}<span class="table-secondary">Отставание: {{ row.b_gap|floatformat:4 }}</span><span class="table-secondary">Вклад с весом: {{ row.b_weighted_gap|floatformat:4 }}</span></td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% else %}
-  <div class="empty"><p>Выберите два разных помещения для сравнения.</p></div>
-  {% endif %}
-</details>
-{% else %}
-<section class="card">
-  <div class="empty">
-    <h2>Недостаточно вариантов для рейтинга</h2>
-    <p>{{ status_message|default:'Для расчёта VIKOR нужны хотя бы два помещения, прошедших все обязательные условия. Скорректируйте сценарий или дополните каталог.' }}</p>
-    <span class="muted small">Подходящих помещений: {{ eligible|length }}</span>
-  </div>
-</section>
-{% endif %}
-{% if excluded %}
-<details class="disclosure" {% if calculation.status != 'ready' %}open{% endif %}>
-  <summary>Исключённые помещения <span class="muted small">{{ excluded|length }}</span></summary>
-  <ul class="excluded-list">
-    {% for item in excluded %}
-    <li><strong>{{ item.name }}</strong><span class="table-secondary">{{ item.address }}</span><div class="reasons">{% for reason in item.reasons %}<span>{{ reason }}</span>{% endfor %}</div></li>
-    {% endfor %}
-  </ul>
-</details>
-{% endif %}
-<details class="disclosure">
-  <summary>Как рассчитан рейтинг</summary>
-  <div class="card-body prose">
-    <p>Метод VIKOR ищет компромисс между хорошим результатом по всем критериям и ограничением самого сильного недостатка. Сначала сервис применяет обязательные условия, затем выполняет пять шагов.</p>
-    <ol>
-      <li><strong>Определяет ориентиры.</strong> Для каждого критерия находит лучшее и худшее значения среди прошедших отбор помещений, учитывая направление «меньше / больше лучше».</li>
-      <li><strong>Считает отставания S и R.</strong> Отставание по критерию равно (лучшее − значение) / (лучшее − худшее), затем умножается на нормированный вес. S — сумма этих вкладов, R — самый большой вклад. При одинаковых значениях критерия у всех помещений его вклад равен нулю.</li>
-      <li><strong>Объединяет оценки в Q.</strong> Сначала S и R приводятся к шкале от 0 до 1: из оценки вычитается её минимум, результат делится на разность максимума и минимума. Если разности нет, соответствующая часть равна нулю. Затем Q = v × нормированное S + (1 − v) × нормированное R.</li>
-      <li><strong>Строит три рейтинга.</strong> Помещения упорядочиваются отдельно по S, R и Q от меньшей оценки к большей. В основной таблице показан порядок по Q и места в двух остальных рейтингах.</li>
-      <li><strong>Проверяет компромисс.</strong> Единственное рекомендованное помещение должно пройти C1 — проверку достаточного преимущества — и C2 — проверку устойчивости. Если условия не выполнены, сервис предлагает набор компромиссных вариантов.</li>
-    </ol>
-    <p>В этом расчёте v = {{ v|floatformat:4 }}. Большое v усиливает влияние общего отставания S, малое — худшего показателя R. При v = 0,5 обе оценки учитываются одинаково.</p>
-    <p class="space-top">S, R и Q зависят от состава помещений и выбранных приоритетов. Это сравнительные оценки, а не прогноз прибыли или вероятности успеха.</p>
-  </div>
-</details>
-<details class="disclosure">
-  <summary>Исходные данные <span class="muted small">{{ eligible|length }} вариантов</span></summary>
-  {% if eligible %}
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Помещение</th><th class="numeric">Аренда, ₽/мес.</th><th class="numeric">Подготовка, ₽</th><th class="numeric">Поток, чел./день</th><th class="numeric">Население</th><th class="numeric">ПВЗ рядом</th><th class="numeric">Доступность</th><th>Источник / дата</th></tr></thead>
-      <tbody>
-        {% for item in eligible %}
-        <tr>
-          <td><span class="table-title">{{ item.name }}</span><span class="table-secondary">{{ item.address }}</span></td>
-          <td class="numeric">{{ item.rent|floatformat:'0g' }}</td>
-          <td class="numeric">{{ item.renovation|floatformat:'0g' }}</td>
-          <td class="numeric">{{ item.footfall|floatformat:'0g' }}</td>
-          <td class="numeric">{{ item.population|floatformat:'0g' }}</td>
-          <td class="numeric">{{ item.competitors|floatformat:'0g' }}</td>
-          <td class="numeric">{{ item.accessibility|floatformat:'0' }} / 5</td>
-          <td class="small">{{ item.data_source }}<span class="table-secondary">{{ item.observed_on }}</span></td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% else %}
-  <div class="card-body"><p class="small muted">Ни одно помещение не прошло отбор. Причины исключения сохранены выше.</p></div>
-  {% endif %}
-</details>
-<details class="disclosure">
-  <summary>Настройки этого расчёта</summary>
+<section class="card result-verdict {% if not compromise.unique %}verdict-set{% endif %}" aria-labelledby="verdict-title">
   <div class="card-body">
-    <dl class="definition-list wide">
-      <dt>Метод</dt><dd>VIKOR</dd>
-      <dt>Баланс оценок v</dt><dd>{{ v|floatformat:4 }}</dd>
-      <dt>Город и район</dt><dd>{{ scenario_snapshot.city }}{% if scenario_snapshot.district %}, {{ scenario_snapshot.district }}{% endif %}</dd>
-      <dt>Аренда до</dt><dd>{{ scenario_snapshot.max_rent|floatformat:'0g' }} ₽/мес.</dd>
-      <dt>Подготовка до</dt><dd>{{ scenario_snapshot.max_renovation|floatformat:'0g' }} ₽</dd>
-      <dt>Площадь</dt><dd>от {{ scenario_snapshot.min_area|floatformat:'0g' }}{% if scenario_snapshot.max_area %} до {{ scenario_snapshot.max_area|floatformat:'0g' }}{% endif %} м²</dd>
-      <dt>Этаж</dt><dd>{% if scenario_snapshot.required_floor != None %}{{ scenario_snapshot.required_floor }}{% else %}Любой{% endif %}</dd>
-      <dt>Отдельный вход</dt><dd>{{ scenario_snapshot.require_separate_entrance|yesno:'Обязателен,Не обязателен' }}</dd>
-      <dt>Без ступеней</dt><dd>{{ scenario_snapshot.require_step_free|yesno:'Обязательно,Не обязательно' }}</dd>
-      <dt>Доступ</dt><dd>{{ scenario_snapshot.required_open_hour|stringformat:'02d' }}:00–{{ scenario_snapshot.required_close_hour|stringformat:'02d' }}:00</dd>
-      <dt>Радиус населения / конкурентов</dt><dd>{{ scenario_snapshot.catchment_radius_m }} / {{ scenario_snapshot.competitor_radius_m }} м</dd>
-      <dt>Период наблюдений</dt><dd>{{ scenario_snapshot.period_start }}–{{ scenario_snapshot.period_end }}</dd>
-    </dl>
+    {% if compromise.unique %}
+    <span class="page-eyebrow">Одно компромиссное решение</span><h2 class="verdict-heading" id="verdict-title">{{ leader.name }}</h2><p class="verdict-copy">Метод предлагает этот вариант: у него наименьший компромиссный показатель Q, приемлемое преимущество и приемлемая устойчивость принятия решения.</p><p class="muted space-top">{{ leader.address }}</p><div class="winner-score"><strong>{{ leader.q|floatformat:4 }}</strong><span>Q · меньше лучше</span></div>
+    {% else %}
+    <span class="page-eyebrow">Множество компромиссных решений</span><h2 class="verdict-heading" id="verdict-title">Рассмотрите несколько вариантов</h2><p class="verdict-copy">Условия для единственного компромиссного решения не выполнены. VIKOR предлагает рассмотреть варианты ниже, прежде чем выбирать помещение.</p>
+    <ul class="compromise-list">{% for item in compromise_rows %}<li><div><strong>{{ item.name }}</strong><span class="table-secondary">{{ item.address }}</span></div><span class="compromise-score">Q = {{ item.q|floatformat:4 }}</span></li>{% endfor %}</ul>
+    {% endif %}
+    <div class="actions space-top"><a class="btn btn-primary" href="#compromise-check">Почему такой вывод</a><a class="btn" href="#ranking">Посмотреть весь рейтинг</a></div>
   </div>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Критерий</th><th>Единицы</th><th class="numeric">Вес</th><th class="numeric">Нормированный вес</th><th class="numeric">Лучшее</th><th class="numeric">Худшее</th></tr></thead>
-      <tbody>
-        {% for row in criteria %}
-        <tr>
-          <td>{{ row.label }}<span class="table-secondary">{% if row.direction == 'min' %}Меньше лучше{% else %}Больше лучше{% endif %}</span>{% if row.constant %}<span class="table-secondary">Одинаково у всех · вклад 0</span>{% endif %}</td>
-          <td>{{ row.unit }}</td>
-          <td class="numeric">{{ row.weight|floatformat:'2g' }}</td>
-          <td class="numeric">{{ row.normalized_weight|floatformat:4 }}</td>
-          <td class="numeric">{{ row.best|floatformat:'2g' }}</td>
-          <td class="numeric">{{ row.worst|floatformat:'2g' }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <div class="tabs-note">Q — сравнительный показатель, а не процент качества и не вероятность успеха. Для S, R и Q меньшее значение лучше. Оценки относятся к этому набору помещений и выбранным приоритетам.</div>
+</section>
+<ol class="journey section-gap" aria-label="Как получен результат">
+  <li class="journey-step"><span class="step-number">1</span><div><strong>Отобрали помещения</strong><p>{{ eligible|length }} прошли все условия; {{ excluded|length }} исключено. <a href="#input-data">Исходные данные</a></p></div></li>
+  <li class="journey-step"><span class="step-number">2</span><div><strong>Сравнили по {{ criteria_count|default:6 }} критериям</strong><p>Учли значения показателей и их веса. <a href="#ranking">Оценки S, R и Q</a></p></div></li>
+  <li class="journey-step"><span class="step-number">3</span><div><strong>Проверили рекомендацию</strong><p>{% if compromise.unique %}Оба условия выполнены.{% else %}Получено множество компромиссных решений.{% endif %} <a href="#compromise-check">Проверки C1 и C2</a></p></div></li>
+</ol>
+<section class="card step-card section-gap" id="ranking" aria-labelledby="ranking-title">
+  <div class="card-heading"><div><span class="page-eyebrow">Шаг 2 · оценки вариантов</span><h2 id="ranking-title">Рейтинг помещений</h2><p>По возрастанию Q · меньше лучше</p></div><span class="pill">{{ ranking|length }} вариантов</span></div>
+  <div class="table-wrap"><table class="ranking-table"><caption class="visually-hidden">Рейтинг по компромиссному показателю Q и оценки S, R</caption><thead><tr><th scope="col">Место по Q</th><th scope="col">Помещение</th><th scope="col" class="numeric">Q<span class="table-secondary">Компромиссный показатель</span></th><th scope="col" class="numeric">S<span class="table-secondary">Суммарное взвешенное отклонение</span></th><th scope="col" class="numeric">R<span class="table-secondary">Максимальное индивидуальное сожаление</span></th></tr></thead><tbody>
+  {% for item in ranking %}<tr><td class="rank-cell"><span class="rank-badge {% if item.rank == 1 %}first{% endif %}">{{ item.rank }}</span></td><th scope="row"><span class="table-title">{{ item.name }}</span><span class="table-secondary">{{ item.address }}</span>{% if item.in_compromise %}<span class="badge badge-teal">{% if compromise.unique %}Рекомендовано{% else %}В компромиссном наборе{% endif %}</span>{% endif %}</th><td class="numeric"><strong>{{ item.q|floatformat:4 }}</strong><div class="vikor-score-track" aria-hidden="true"><span class="vikor-score-bar" data-vikor-score="{{ item.q }}"></span></div></td><td class="numeric">{{ item.s|floatformat:4 }}<span class="table-secondary">Место по S: {{ item.s_rank }}</span></td><td class="numeric">{{ item.r|floatformat:4 }}<span class="table-secondary">Место по R: {{ item.r_rank }}</span></td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="tabs-note">Равные оценки получают одинаковое место: например, 1, 1, 3. Числа на странице округлены; ранжирование и проверки выполняются по сохранённым значениям полной точности.</div>
+</section>
+<details class="disclosure help-details"><summary>Что означают S, R и Q — без знания метода</summary><div class="card-body help-copy">
+  <div class="metric-tiles explain-grid">
+    <div class="metric-tile"><span class="metric-label">S · мера групповой полезности</span><h3>Суммарное взвешенное отклонение от идеала</h3><p class="metric-description">Складывает проигрыши лучшим значениям по всем критериям с учётом их весов. Показывает, насколько помещение в целом отстаёт от идеала. Меньше лучше.</p></div>
+    <div class="metric-tile"><span class="metric-label">R · максимальное индивидуальное сожаление</span><h3>Самый большой проигрыш по одному критерию</h3><p class="metric-description">Берёт наибольшее взвешенное отклонение. Например, сильное отставание по аренде при большом весе аренды может определить R. Меньше лучше.</p></div>
+    <div class="metric-tile"><span class="metric-label">Q · компромиссный показатель</span><h3>Баланс двух оценок</h3><p class="metric-description">Объединяет нормированные S и R с параметром v. По Q построен основной рейтинг; первое место ещё проверяется условиями C1 и C2. Меньше лучше.</p></div>
   </div>
-  <div class="tabs-note">Лучшее и худшее значения определены по помещениям, прошедшим отбор в этом расчёте. Веса пересчитаны в доли от их суммы.</div>
+  <p class="small muted space-top">Все три оценки безразмерные. Q = 0 не означает, что помещение идеально по каждому критерию. Первое по Q помещение не обязано иметь Q = 0.</p>
+</div></details>
+<section class="card step-card section-gap" id="compromise-check" aria-labelledby="compromise-title">
+  <div class="card-heading"><div><span class="page-eyebrow">Шаг 3 · проверка вывода</span><h2 id="compromise-title">Проверка компромиссного решения</h2><p>Первое по Q — {{ leader.name }}. Проверяем, можно ли рекомендовать его единственным.</p></div><span class="pill">{% if compromise.unique %}Оба условия выполнены{% else %}Рекомендован набор вариантов{% endif %}</span></div>
+  <div class="table-wrap"><table><caption class="visually-hidden">Две проверки VIKOR: приемлемое преимущество и приемлемая устойчивость принятия решения</caption><thead><tr><th scope="col">Условие и смысл</th><th scope="col">Числа этого расчёта</th><th scope="col">Итог</th></tr></thead><tbody>
+    <tr><th scope="row"><span class="table-title">C1 · Приемлемое преимущество</span><span class="table-secondary">Есть ли у первого варианта достаточный отрыв от второго по Q?</span></th><td><span class="table-secondary">Первое: {{ leader.name }} · Q = {{ leader.q|stringformat:'.12g' }}</span><span class="table-secondary">Второе: {{ q_second.name }} · Q = {{ q_second.q|stringformat:'.12g' }}</span><p class="space-top">Разрыв Q: <strong title="Полное значение: {{ compromise.gap }}">{{ compromise.gap|stringformat:'.12g' }}</strong></p><p>Порог DQ: <strong title="Полное значение: {{ compromise.dq }}">{{ compromise.dq|stringformat:'.12g' }}</strong></p><span class="table-secondary">DQ = 1 / (m − 1), m = {{ eligible|length }}. Условие: разрыв Q ≥ DQ.</span></td><td><span class="status-text {% if not compromise.acceptable_advantage %}warning{% endif %}">{% if compromise.acceptable_advantage %}Выполнено{% else %}Не выполнено{% endif %}</span><p class="table-secondary">{% if compromise.acceptable_advantage %}Отрыв не меньше порога.{% else %}Отрыв меньше порога: близкие варианты нужно рассмотреть вместе.{% endif %}</p></td></tr>
+    <tr><th scope="row"><span class="table-title">C2 · Приемлемая устойчивость принятия решения</span><span class="table-secondary">Подтверждается ли первое место по Q хотя бы одной из оценок S или R?</span></th><td><p>S первого: <strong>{{ leader.s|stringformat:'.12g' }}</strong><span class="table-secondary">Минимальный S: {{ ranges.s_min|stringformat:'.12g' }} · место {{ leader.s_rank }}</span></p><p class="space-top">R первого: <strong>{{ leader.r|stringformat:'.12g' }}</strong><span class="table-secondary">Минимальный R: {{ ranges.r_min|stringformat:'.12g' }} · место {{ leader.r_rank }}</span></p></td><td><span class="status-text {% if not compromise.acceptable_stability %}warning{% endif %}">{% if compromise.acceptable_stability %}Выполнено{% else %}Не выполнено{% endif %}</span><p class="table-secondary">{% if compromise.acceptable_stability %}Первый по Q имеет минимальный S и/или минимальный R. Равный минимум также засчитывается.{% else %}Первый по Q не занимает первое место ни по S, ни по R.{% endif %}</p></td></tr>
+  </tbody></table></div>
+  <div class="info-callout card-body"><strong>Как читать рекомендацию.</strong> {% if compromise.unique %}Оба условия выполнены: метод предлагает одно компромиссное решение — {{ leader.name }}.{% elif not compromise.acceptable_advantage %}C1 не выполнено. В множество компромиссных решений входят варианты, для которых Q − Q первого строго меньше DQ = {{ compromise.dq|stringformat:'.12g' }}.{% if not compromise.acceptable_stability %} C2 также не выполнено; применяется правило C1.{% endif %}{% else %}C1 выполнено, C2 не выполнено. Метод включает первые два помещения по Q в множество компромиссных решений.{% endif %}</div>
+  <details class="help-details"><summary>Что здесь означает «устойчивость»</summary><div class="card-body prose help-copy"><p>Проверка C2 подтверждает позицию первого по Q помещения отдельным минимумом S или R. Она не проверяет, останется ли рекомендация той же при изменении весов, параметра v или состава помещений. Для другого набора данных нужен новый расчёт.</p></div></details>
+</section>
+<details class="disclosure help-details section-gap" id="calculation-explanation"><summary>Как рассчитаны оценки: формулы и пример на этих данных</summary><div class="card-body prose help-copy">
+  <h3>1. Лучшие и худшие значения</h3><p>Для каждого критерия берём лучшее и худшее значения среди {{ eligible|length }} допущенных помещений. Для аренды, подготовки и числа конкурентов меньше лучше; для потока, населения и удобства входа — больше лучше. Идеал объединяет лучшие значения всех критериев, антиидеал — худшие; такое помещение может не существовать.</p>
+  <h3 class="space-top">2. Относительное отклонение и вес</h3><p>Переводим разные единицы измерения в одну шкалу: 0 — лучшее значение, 1 — худшее. Затем умножаем отклонение на нормированный вес критерия — его долю в сумме весов. Для очень малых или больших чисел используется короткая запись: например, 1e-6 означает 0,000001.</p>
+  <div class="formula-block"><div class="formula-line">w<sub>j</sub> = вес<sub>j</sub> / Σ весов</div><div class="formula-line">d<sub>ij</sub> = (f*<sub>j</sub> − f<sub>ij</sub>) / (f*<sub>j</sub> − f<sup>−</sup><sub>j</sub>)</div></div><p class="small muted">i — помещение, j — критерий; f<sub>ij</sub> — его исходное значение, f*<sub>j</sub> — лучшее, f<sup>−</sup><sub>j</sub> — худшее. Направление критерия уже учтено в выборе лучшего и худшего.</p>
+  {% if worked_example %}<div class="info-callout space-top"><h3>Пример из этого расчёта</h3><p><strong>{{ worked_example.premise_name }} · {{ worked_example.label }}</strong>. Значение: {{ worked_example.value|floatformat:'2g' }} {{ worked_example.unit }}; лучшее — {{ worked_example.best|floatformat:'2g' }}, худшее — {{ worked_example.worst|floatformat:'2g' }}.</p><div class="formula-block"><div class="formula-line">Отклонение = {% if worked_example.direction == 'min' %}({{ worked_example.value|floatformat:'2g' }} − {{ worked_example.best|floatformat:'2g' }}) / ({{ worked_example.worst|floatformat:'2g' }} − {{ worked_example.best|floatformat:'2g' }}){% else %}({{ worked_example.best|floatformat:'2g' }} − {{ worked_example.value|floatformat:'2g' }}) / ({{ worked_example.best|floatformat:'2g' }} − {{ worked_example.worst|floatformat:'2g' }}){% endif %} ≈ {{ worked_example.normalized_gap|stringformat:'.12g' }}</div><div class="formula-line">Нормированный вес = {% if worked_example.weight_total != None %}{{ worked_example.weight|stringformat:'.12g' }} / {{ worked_example.weight_total|stringformat:'.12g' }} ≈ {% endif %}{{ worked_example.normalized_weight|stringformat:'.12g' }}</div><div class="formula-line">Взвешенное отклонение = {{ worked_example.normalized_weight|stringformat:'.12g' }} × {{ worked_example.normalized_gap|stringformat:'.12g' }} ≈ {{ worked_example.weighted_gap|stringformat:'.12g' }}</div></div><p class="small">Этот вклад входит в сумму S и участвует в выборе максимума R. Ни рубли, ни число жителей напрямую друг с другом не складываются.</p></div>{% endif %}
+  <h3 class="space-top">3. S и R</h3><div class="formula-block"><div class="formula-line">S<sub>i</sub> = Σ<sub>j</sub> w<sub>j</sub>d<sub>ij</sub></div><div class="formula-line">R<sub>i</sub> = max<sub>j</sub>(w<sub>j</sub>d<sub>ij</sub>)</div></div><p>S — мера групповой полезности, выраженная суммарным взвешенным отклонением от идеала. R — максимальное индивидуальное сожаление. Обе оценки минимизируются: меньше лучше.</p>
+  <h3 class="space-top">4. Компромиссный показатель Q</h3><p>Сначала приводим S и R к шкале от 0 до 1 по их собственным минимумам и максимумам в этом расчёте. Затем объединяем их с весами v и 1 − v.</p><div class="formula-block"><div class="formula-line">Q<sub>i</sub> = v × (S<sub>i</sub> − S*) / (S<sup>−</sup> − S*) + (1 − v) × (R<sub>i</sub> − R*) / (R<sup>−</sup> − R*)</div><div class="formula-line">S* = {{ ranges.s_min|stringformat:'.12g' }} · S<sup>−</sup> = {{ ranges.s_max|stringformat:'.12g' }} · R* = {{ ranges.r_min|stringformat:'.12g' }} · R<sup>−</sup> = {{ ranges.r_max|stringformat:'.12g' }}</div><div class="formula-line">v = {{ v|floatformat:6 }} · 1 − v = {{ one_minus_v|floatformat:6 }}</div></div><p class="small muted">S* и R* — минимумы, S<sup>−</sup> и R<sup>−</sup> — максимумы оценок среди допущенных помещений.</p><p class="space-top">v — вес стратегии большинства критериев. v = 1 учитывает только нормированный S, v = 0 — только нормированный R; v = 0,5 даёт им равные веса. Исходное значение по книге: v = (n + 1) / (2n) = 7/12 ≈ 0,5833 для n = 6 критериев, включая критерии с нулевым весом.</p>
+  <h3 class="space-top">Если значения совпадают</h3><p>Критерий с одинаковыми значениями у всех помещений даёт нулевое отклонение и нулевой вклад; его вес не перераспределяется. Если у всех одинаковый S или R, соответствующее слагаемое Q принимается равным нулю. Если все исходные варианты одинаковы, все Q = 0 и метод предлагает их вместе.</p>
+</div></details>
+<details class="disclosure" id="pair-comparison" {% if request.GET.a or request.GET.b %}open{% endif %}><summary>Сравнить два помещения по критериям</summary>
+  <div class="card-body prose"><p>Посмотрите, откуда берутся различия в оценках. Для обоих помещений используются лучшие и худшие значения всего сохранённого набора.</p></div>
+  <form class="pair-selector" method="get" action="#pair-comparison"><div class="field"><label for="pair-a">Первое помещение</label><select id="pair-a" name="a">{% for item in eligible %}<option value="{{ item.id }}" {% if item.id == pair_a %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></div><div class="field"><label for="pair-b">Второе помещение</label><select id="pair-b" name="b">{% for item in eligible %}<option value="{{ item.id }}" {% if item.id == pair_b %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></div><button class="btn" type="submit">Сравнить</button></form>
+  {% if pair_criteria %}<div class="table-wrap"><table class="vikor-pair-table"><thead><tr><th scope="col">Критерий</th><th scope="col" class="numeric">Лучшее / худшее</th><th scope="col" class="numeric">Нормированный вес</th><th scope="col" class="numeric">{{ pair_a_name }}</th><th scope="col" class="numeric">{{ pair_b_name }}</th></tr></thead><tbody>{% for row in pair_criteria %}<tr><th scope="row"><span class="table-title">{{ row.label }}</span><span class="table-secondary">{{ row.unit }} · {% if row.direction == 'min' %}меньше лучше{% else %}больше лучше{% endif %}</span></th><td class="numeric">{{ row.best|floatformat:'2g' }} / {{ row.worst|floatformat:'2g' }}</td><td class="numeric">{{ row.normalized_weight|floatformat:4 }}</td><td class="numeric">{{ row.a_value|floatformat:'2g' }}<span class="table-secondary">Отклонение: {{ row.a_gap|floatformat:4 }}</span><span class="table-secondary">Вклад с весом: {{ row.a_weighted_gap|floatformat:4 }}</span></td><td class="numeric">{{ row.b_value|floatformat:'2g' }}<span class="table-secondary">Отклонение: {{ row.b_gap|floatformat:4 }}</span><span class="table-secondary">Вклад с весом: {{ row.b_weighted_gap|floatformat:4 }}</span></td></tr>{% endfor %}</tbody></table></div><div class="tabs-note">Отклонение 0 соответствует лучшему значению, 1 — худшему. Вклад с весом = отклонение × нормированный вес. S складывает эти вклады, R выбирает самый большой.</div>{% else %}<div class="empty"><p>Выберите два разных помещения для сравнения.</p></div>{% endif %}
 </details>
+{% if assessment_rows %}<details class="disclosure"><summary>Полная расшифровка S и R для каждого помещения</summary><div class="card-body prose"><p>Каждая строка — один критерий. Складывая столбец «Вклад с весом», получаем S; его максимум равен R.</p></div>{% for item in assessment_rows %}<details class="trace-card disclosure"><summary><span class="trace-heading">{{ item.name }}</span><span class="muted small">S = {{ item.s|floatformat:4 }} · R = {{ item.r|floatformat:4 }} · Q = {{ item.q|floatformat:4 }}</span></summary><div class="table-wrap"><table><thead><tr><th scope="col">Критерий</th><th scope="col" class="numeric">Исходное значение</th><th scope="col" class="numeric">Лучшее / худшее</th><th scope="col" class="numeric">Отклонение</th><th scope="col" class="numeric">Вклад с весом</th></tr></thead><tbody>{% for row in item.criteria %}<tr><th scope="row">{{ row.label }}<span class="table-secondary">{{ row.unit }}</span></th><td class="numeric">{{ row.value|floatformat:'2g' }}</td><td class="numeric">{{ row.best|floatformat:'2g' }} / {{ row.worst|floatformat:'2g' }}</td><td class="numeric">{{ row.normalized_gap|stringformat:'.12g' }}</td><td class="numeric">{{ row.weighted_gap|stringformat:'.12g' }}{% if row.is_max_regret and item.r > 0 %}<span class="table-secondary">Определяет R</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div></details>{% endfor %}</details>{% endif %}
+{% else %}
+<section class="card"><div class="empty"><span class="page-eyebrow">Расчёт сохранён без рейтинга</span><h2>Недостаточно вариантов для сравнения</h2><p>{{ status_message|default:'Для расчёта VIKOR нужны хотя бы два помещения, прошедших все обязательные условия.' }}</p><p class="space-top">Подходящих помещений: {{ eligible|length }}. Посмотрите причины исключения и проверьте настройки.</p>{% if calculation.scenario_id %}<a class="btn btn-primary" href="{% url 'selection:scenario_update' calculation.scenario_id %}">Изменить условия</a>{% endif %}</div></section>
+{% endif %}
+{% if excluded %}<details class="disclosure section-gap" id="excluded-premises" {% if calculation.status != 'ready' %}open{% endif %}><summary>Исключённые помещения <span class="muted small">{{ excluded|length }}</span></summary><div class="card-body prose"><p>Эти варианты не прошли обязательные условия и не участвуют в оценках VIKOR.</p></div><ul class="excluded-list">{% for item in excluded %}<li><strong>{{ item.name }}</strong><span class="table-secondary">{{ item.address }}</span><div class="reasons">{% for reason in item.reasons %}<span>{{ reason }}</span>{% endfor %}</div></li>{% endfor %}</ul></details>{% endif %}
+<details class="disclosure" id="input-data"><summary>Исходные данные <span class="muted small">{{ eligible|length }} вариантов</span></summary><div class="card-body prose"><p>Это значения на момент расчёта, даже если помещения уже изменены или удалены из каталога.</p></div>{% if eligible %}<div class="table-wrap"><table><thead><tr><th scope="col">Помещение</th><th scope="col" class="numeric">Аренда, ₽/мес.</th><th scope="col" class="numeric">Подготовка, ₽</th><th scope="col" class="numeric">Поток, чел./день</th><th scope="col" class="numeric">Население</th><th scope="col" class="numeric">ПВЗ рядом</th><th scope="col" class="numeric">Удобство входа</th><th scope="col">Источник / дата оценки</th></tr></thead><tbody>{% for item in eligible %}<tr><th scope="row"><span class="table-title">{{ item.name }}</span><span class="table-secondary">{{ item.address }}</span></th><td class="numeric">{{ item.rent|floatformat:'0g' }}</td><td class="numeric">{{ item.renovation|floatformat:'0g' }}</td><td class="numeric">{{ item.footfall|floatformat:'0g' }}</td><td class="numeric">{{ item.population|floatformat:'0g' }}</td><td class="numeric">{{ item.competitors|floatformat:'0g' }}</td><td class="numeric">{{ item.accessibility|floatformat:'0' }} / 5</td><td class="small">{{ item.data_source }}<span class="table-secondary">{{ item.observed_on }}</span></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="card-body"><p class="small muted">Ни одно помещение не прошло отбор. Причины исключения сохранены выше.</p></div>{% endif %}</details>
+<details class="disclosure" id="calculation-settings"><summary>Настройки этого расчёта</summary><div class="card-body"><dl class="definition-list wide"><dt>Метод</dt><dd>VIKOR</dd><dt>Вес стратегии большинства критериев</dt><dd>v = {{ v|floatformat:6 }}</dd><dt>Город и район</dt><dd>{{ scenario_snapshot.city }}{% if scenario_snapshot.district %}, {{ scenario_snapshot.district }}{% endif %}</dd><dt>Аренда до</dt><dd>{{ scenario_snapshot.max_rent|floatformat:'0g' }} ₽/мес.</dd><dt>Подготовка до</dt><dd>{{ scenario_snapshot.max_renovation|floatformat:'0g' }} ₽</dd><dt>Площадь</dt><dd>от {{ scenario_snapshot.min_area|floatformat:'0g' }}{% if scenario_snapshot.max_area %} до {{ scenario_snapshot.max_area|floatformat:'0g' }}{% endif %} м²</dd><dt>Этаж</dt><dd>{% if scenario_snapshot.required_floor != None %}{{ scenario_snapshot.required_floor }}{% else %}Любой{% endif %}</dd><dt>Отдельный вход</dt><dd>{{ scenario_snapshot.require_separate_entrance|yesno:'Обязателен,Не обязателен' }}</dd><dt>Без ступеней</dt><dd>{{ scenario_snapshot.require_step_free|yesno:'Обязательно,Не обязательно' }}</dd><dt>Доступ</dt><dd>{{ scenario_snapshot.required_open_hour|stringformat:'02d' }}:00–{{ scenario_snapshot.required_close_hour|stringformat:'02d' }}:00</dd><dt>Радиус населения / конкурентов</dt><dd>{{ scenario_snapshot.catchment_radius_m }} / {{ scenario_snapshot.competitor_radius_m }} м</dd><dt>Период наблюдений</dt><dd>{{ scenario_snapshot.period_start }}–{{ scenario_snapshot.period_end }}</dd></dl></div><div class="table-wrap"><table class="preference-table"><thead><tr><th scope="col">Критерий</th><th scope="col">Единицы</th><th scope="col" class="numeric">Вес</th><th scope="col" class="numeric">Нормированный вес</th><th scope="col" class="numeric">Лучшее</th><th scope="col" class="numeric">Худшее</th></tr></thead><tbody>{% for row in criteria %}<tr><th scope="row">{{ row.label }}<span class="table-secondary">{% if row.direction == 'min' %}Меньше лучше{% else %}Больше лучше{% endif %}</span>{% if row.constant %}<span class="table-secondary">Одинаково у всех · вклад 0</span>{% endif %}</th><td>{{ row.unit }}</td><td class="numeric">{{ row.weight|stringformat:'.12g' }}</td><td class="numeric">{{ row.normalized_weight|stringformat:'.12g' }}</td><td class="numeric">{{ row.best|floatformat:'2g'|default:'—' }}</td><td class="numeric">{{ row.worst|floatformat:'2g'|default:'—' }}</td></tr>{% endfor %}</tbody></table></div></details>
+{% if calculation.scenario_id %}<section class="card continuation section-gap"><div><h2>Проверить выбор по текущим данным</h2><p class="small muted">Новый расчёт возьмёт актуальные условия сценария и текущие показатели каталога. Этот сохранённый результат останется в истории.</p><a class="small" href="{% url 'selection:scenario_detail' calculation.scenario_id %}">Открыть сценарий</a></div><form method="post" action="{% url 'selection:calculate' calculation.scenario_id %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Пересчитать по текущим данным</button></form></section>{% endif %}
 {% endblock %}

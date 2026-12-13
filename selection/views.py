@@ -1,5 +1,6 @@
 import csv
 import io
+import math
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -38,6 +39,10 @@ def register(request):
         )
         return redirect("selection:dashboard")
     return render(request, "registration/register.html", {"form": form})
+
+
+def guide(request):
+    return render(request, "selection/guide.html")
 
 
 @login_required
@@ -393,6 +398,32 @@ def vikor_result_detail(request, calculation):
     compromise = result.get("compromise")
     compromise_ids = {str(value) for value in compromise["ids"]} if compromise else set()
     rankings = result.get("rankings", {})
+    assessment_rows = [
+        {**row, "criteria": list(assessments[str(row["id"])].values())}
+        for row in ranking
+    ]
+    worked_example = None
+    for row in assessment_rows:
+        for criterion in row["criteria"]:
+            definition = next(
+                item for item in result["criteria"] if item["key"] == criterion["key"]
+            )
+            if definition["normalized_weight"] > 0 and 0 < criterion["normalized_gap"] < 1:
+                largest_weight = max(item["weight"] for item in result["criteria"])
+                scaled_total = sum(item["weight"] / largest_weight for item in result["criteria"])
+                total_weight = largest_weight * scaled_total
+                if not math.isfinite(total_weight):
+                    total_weight = None
+                worked_example = {
+                    **criterion,
+                    "premise_name": row["name"],
+                    "weight": definition["weight"],
+                    "normalized_weight": definition["normalized_weight"],
+                    "weight_total": total_weight,
+                }
+                break
+        if worked_example:
+            break
     return render(
         request,
         "selection/result_detail_vikor.html",
@@ -408,6 +439,12 @@ def vikor_result_detail(request, calculation):
             "compromise_rows": [row for row in ranking if str(row["id"]) in compromise_ids],
             "rankings_s": [rows_by_id[str(value)] for value in rankings.get("s", [])],
             "rankings_r": [rows_by_id[str(value)] for value in rankings.get("r", [])],
+            "assessment_rows": assessment_rows,
+            "worked_example": worked_example,
+            "q_second": ranking[1] if len(ranking) > 1 else None,
+            "one_minus_v": 1 - result.get("v", calculation.scenario_snapshot.get("vikor_v", 7 / 12)),
+            "criteria_count": len(result.get("criteria", [])),
+            "ranges": result.get("ranges", {}),
             "pair_a": int(pair_a) if pair_a else None,
             "pair_b": int(pair_b) if pair_b else None,
             "pair_a_name": snapshots[pair_a]["name"] if pair_a else "",
@@ -508,7 +545,7 @@ def write_vikor_csv(writer, calculation):
     write_row(["Метод", "VIKOR", "Параметр v", result.get("v")])
     write_row(
         [
-            "Место по Q", "Помещение", "Адрес", "S", "R", "Q", "Место по S",
+            "Место по Q", "Помещение", "Адрес", "S — суммарное взвешенное отклонение от идеала", "R — максимальное индивидуальное сожаление", "Q — компромиссный показатель", "Место по S",
             "Место по R", "Компромиссный вариант",
             *[criterion["label"] for criterion in CRITERIA], "Источник", "Дата оценки",
         ]
@@ -530,8 +567,8 @@ def write_vikor_csv(writer, calculation):
     if compromise:
         write_row([])
         write_row(["Проверка компромиссного решения"])
-        write_row(["Достаточное преимущество C1", "Да" if compromise["acceptable_advantage"] else "Нет"])
-        write_row(["Устойчивость C2", "Да" if compromise["acceptable_stability"] else "Нет"])
+        write_row(["Приемлемое преимущество (C1)", "Да" if compromise["acceptable_advantage"] else "Нет"])
+        write_row(["Приемлемая устойчивость принятия решения (C2)", "Да" if compromise["acceptable_stability"] else "Нет"])
         write_row(["Разрыв между первыми двумя Q", compromise["gap"], "DQ", compromise["dq"]])
         write_row(["Единственный рекомендованный вариант", "Да" if compromise["unique"] else "Нет"])
         write_row(["Компромиссные варианты"])

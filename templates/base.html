@@ -4,13 +4,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#f6f7f4">
   <link rel="icon" type="image/svg+xml" href="{% static 'selection/favicon.svg' %}">
   <title>{% block title %}Помещения для ПВЗ{% endblock %} · Мой пункт</title>
   <link rel="stylesheet" href="{% static 'selection/app.css' %}">
   <script defer src="{% static 'selection/app.js' %}"></script>
 </head>
-<body class="{% if not user.is_authenticated %}auth-body{% endif %}">
+<body class="{% block body_class %}{% if not user.is_authenticated %}auth-body{% endif %}{% endblock %}">
 <a class="skip-link" href="#main">К содержанию</a>
 {% if user.is_authenticated %}
 <header class="app-header">
@@ -24,6 +24,7 @@
       <a href="{% url 'selection:premises' %}" {% if 'premise' in request.resolver_match.url_name %}aria-current="page"{% endif %}>Помещения</a>
       <a href="{% url 'selection:scenarios' %}" {% if 'scenario' in request.resolver_match.url_name %}aria-current="page"{% endif %}>Сценарии</a>
       <a href="{% url 'selection:results' %}" {% if 'result' in request.resolver_match.url_name %}aria-current="page"{% endif %}>Расчёты</a>
+      <a href="{% url 'selection:guide' %}" {% if request.resolver_match.url_name == 'guide' %}aria-current="page"{% endif %}>Как пользоваться</a>
     </nav>
     <div class="header-account">
       <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
@@ -41,6 +42,9 @@
       </div>
     {% endif %}
     {% block content %}{% endblock %}
+    {% if user.is_authenticated %}
+    <footer class="page-footer"><span>Мой пункт · выбор помещения для ПВЗ</span><a href="{% url 'selection:guide' %}">Разобраться в выборе и методе VIKOR <span aria-hidden="true">↗</span></a></footer>
+    {% endif %}
   </main>
 </div>
 </body>

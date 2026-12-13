@@ -1,76 +1,48 @@
 {% extends 'base.html' %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-<div class="breadcrumb"><a href="{% url 'selection:scenarios' %}">Сценарии</a><span>/</span><span>{{ title }}</span></div>
-<div class="page-heading"><div><h1>{{ title }}</h1><p>Условия отбора, период наблюдений и приоритеты сравнения.</p></div></div>
-<form method="post" class="form-layout" novalidate>
-  {% csrf_token %}
-  {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+<nav class="breadcrumb" aria-label="Хлебные крошки"><a href="{% url 'selection:scenarios' %}">Сценарии</a><span aria-hidden="true">/</span><span>{{ title }}</span></nav>
+<header class="page-heading page-hero"><div><span class="page-eyebrow">Настройка выбора · VIKOR</span><h1>{{ title }}</h1><p>Задайте условия для помещения и решите, какие показатели для вас важнее. Сервис объяснит, как из этих настроек получится рекомендация.</p></div></header>
+<ol class="journey" aria-label="Как устроен сценарий">
+  <li class="journey-step"><span class="step-number">1</span><div><strong>Условия отбора</strong><p>Какие помещения можно рассматривать.</p></div></li>
+  <li class="journey-step"><span class="step-number">2</span><div><strong>Приоритеты</strong><p>Что важнее среди подходящих вариантов.</p></div></li>
+  <li class="journey-step"><span class="step-number">3</span><div><strong>Сохранение и расчёт</strong><p>Результат останется в истории вместе с настройками.</p></div></li>
+</ol>
+<form method="post" class="form-layout scenario-editor" data-vikor-editor novalidate>
+  {% csrf_token %}{% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
   {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-  <div class="card">
-    <section class="form-section">
-      <h2>Сценарий</h2>
+  <section class="card step-card">
+    <div class="form-section"><span class="page-eyebrow">Ваш сценарий</span><h2>Где ищем помещение</h2><p class="section-description">Название поможет отличать сценарии в истории. Например: «Первый пункт — небольшая аренда».</p>
       <div class="field-grid">
-        {% include 'selection/_field.html' with field=form.name %}
-        {% include 'selection/_field.html' with field=form.city %}
-        {% include 'selection/_field.html' with field=form.district %}
+        {% include 'selection/_field.html' with field=form.name %}{% include 'selection/_field.html' with field=form.city %}{% include 'selection/_field.html' with field=form.district %}
       </div>
-    </section>
-    <section class="form-section">
-      <h2>Обязательные требования</h2>
-      <p class="section-description">Помещения, которые не соответствуют этим условиям, не участвуют в рейтинге.</p>
-      <div class="field-grid">
-        {% include 'selection/_field.html' with field=form.max_rent %}
-        {% include 'selection/_field.html' with field=form.max_renovation %}
-        {% include 'selection/_field.html' with field=form.min_area %}
-        {% include 'selection/_field.html' with field=form.max_area %}
-        {% include 'selection/_field.html' with field=form.required_floor %}
-        {% include 'selection/_field.html' with field=form.required_open_hour %}
-        {% include 'selection/_field.html' with field=form.required_close_hour %}
-        {% include 'selection/_field.html' with field=form.require_separate_entrance %}
-        {% include 'selection/_field.html' with field=form.require_step_free %}
-      </div>
-    </section>
-    <section class="form-section">
-      <h2>Сопоставимость данных</h2>
-      <p class="section-description">Для всех помещений должны совпадать радиусы и период наблюдений.</p>
-      <div class="field-grid">
-        {% include 'selection/_field.html' with field=form.catchment_radius_m %}
-        {% include 'selection/_field.html' with field=form.competitor_radius_m %}
-        {% include 'selection/_field.html' with field=form.period_start %}
-        {% include 'selection/_field.html' with field=form.period_end %}
-      </div>
-    </section>
-    <section class="form-section">
-      <h2>Важность критериев</h2>
-      <p class="section-description">Вес задаёт важность показателя в рейтинге VIKOR. Сервис сам пересчитает веса в доли от их суммы.</p>
-      <details class="disclosure">
-        <summary>Как выбрать веса и параметр v</summary>
-        <div class="card-body prose">
-          <p><strong>Вес — насколько важен для вас показатель.</strong> Чем больше число, тем сильнее он влияет на рейтинг. Например, веса 3 для аренды и 1 для пешеходного потока означают, что аренде вы придаёте втрое большее значение. При равных весах показатели одинаково важны.</p>
-          <p class="space-top"><strong>С чего начать:</strong> поставьте всем показателям вес 1, а самым важным — 2 или 3. Сумму не нужно подгонять под 100: сервис сам пересчитает веса в доли. Вес 0 убирает влияние показателя на рейтинг; обязательные условия отбора при этом продолжают действовать. Хотя бы один вес должен быть больше нуля.</p>
-          <p class="space-top"><strong>Параметр v — баланс двух взглядов на недостатки помещения.</strong> Чем больше v, тем важнее общее отставание по всем критериям. Чем меньше v, тем важнее самый слабый показатель с учётом его веса.</p>
-          <p class="space-top">Можно выбрать v от 0 до 1. Значение 0,5 одинаково учитывает обе оценки. По умолчанию для шести критериев используется v = 7/12 ≈ 0,5833, рассчитанное по формуле (n + 1) / (2n), где n — число критериев.</p>
-        </div>
-      </details>
-      <div class="field-grid">
-        {% include 'selection/_field.html' with field=form.vikor_v %}
-      </div>
-    </section>
-    <div class="table-wrap">
-      <table class="criteria-table criteria-weights">
-        <thead><tr><th>Критерий</th><th>Вес</th></tr></thead>
-        <tbody>
-          {% for row in preference_rows %}
-          <tr>
-            <td class="criterion"><strong>{{ row.label }}</strong><span class="unit">{{ row.unit }} · {% if row.direction == 'min' %}меньше лучше{% else %}больше лучше{% endif %}</span></td>
-            <td><label class="visually-hidden" for="{{ row.weight.id_for_label }}">Вес: {{ row.label }}</label>{{ row.weight }}{{ row.weight.errors }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
     </div>
-    <div class="form-actions"><button class="btn btn-primary" type="submit">Сохранить сценарий</button><a class="btn" href="{{ cancel_url }}">Отмена</a></div>
-  </div>
+    <div class="form-section"><span class="page-eyebrow">Шаг 1 · допуск к сравнению</span><h2>Обязательные требования</h2><p class="section-description">Помещение должно выполнить каждое условие. Высокий пешеходный поток не компенсирует аренду выше вашего лимита: такой вариант будет исключён до расчёта.</p>
+      <div class="field-grid">
+        {% include 'selection/_field.html' with field=form.max_rent %}{% include 'selection/_field.html' with field=form.max_renovation %}{% include 'selection/_field.html' with field=form.min_area %}{% include 'selection/_field.html' with field=form.max_area %}{% include 'selection/_field.html' with field=form.required_floor %}{% include 'selection/_field.html' with field=form.required_open_hour %}{% include 'selection/_field.html' with field=form.required_close_hour %}{% include 'selection/_field.html' with field=form.require_separate_entrance %}{% include 'selection/_field.html' with field=form.require_step_free %}
+      </div>
+    </div>
+    <div class="form-section"><h2>Сопоставимость данных</h2><p class="section-description">Сравниваем показатели, измеренные одинаково: радиусы и период наблюдений должны совпасть у всех помещений. Несовпадение будет показано в причинах исключения.</p>
+      <div class="field-grid">{% include 'selection/_field.html' with field=form.catchment_radius_m %}{% include 'selection/_field.html' with field=form.competitor_radius_m %}{% include 'selection/_field.html' with field=form.period_start %}{% include 'selection/_field.html' with field=form.period_end %}</div>
+      <details class="help-details disclosure"><summary>Пример: зачем одинаковый радиус и период</summary><div class="help-copy card-body prose"><p>Население в радиусе 500 м и в радиусе 1 000 м описывает разные территории. Поток за рабочую неделю и за праздничную также нельзя считать одной и той же оценкой. Сначала приведите данные к общим условиям, затем сравнивайте помещения.</p></div></details>
+    </div>
+  </section>
+  <section class="card step-card section-gap" id="criterion-weights">
+    <div class="form-section"><span class="page-eyebrow">Шаг 2 · выбор среди подходящих</span><h2>Важность критериев</h2><p class="section-description">Вес показывает относительную важность показателя. Больший вес сильнее учитывает отклонение от лучшего значения по этому критерию.</p><div class="info-callout space-top"><strong>Не знаете, с чего начать?</strong> Оставьте предложенные веса. Или задайте всем критериям 1, а самым важным — 2 или 3. Сумма может быть любой: сервис сам пересчитает веса в доли.</div></div>
+    <div class="table-wrap"><table class="criteria-table criteria-weights preference-table">
+      <caption class="visually-hidden">Шесть критериев и их относительные веса</caption><thead><tr><th scope="col">Критерий и желаемое направление</th><th scope="col">Ваш вес</th><th scope="col" class="numeric">Нормированный вес</th></tr></thead><tbody>
+      {% for row in preference_rows %}<tr><th scope="row" class="criterion"><strong>{{ row.label }}</strong><span class="unit">{{ row.unit }} · {% if row.direction == 'min' %}меньше лучше{% else %}больше лучше{% endif %}</span></th><td><label class="visually-hidden" for="{{ row.weight.id_for_label }}">Вес: {{ row.label }}</label>{{ row.weight }}{{ row.weight.errors }}</td><td class="numeric"><span data-weight-preview="{{ row.key }}">—</span></td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    <div class="form-section"><details class="help-details disclosure"><summary>Как понимать вес: простой пример</summary><div class="help-copy card-body prose"><p>Если вес аренды равен 3, а потока — 1, одинаковое относительное отклонение по аренде получит втрое больший вклад с весом. Это не обещает определённого места в рейтинге: результат зависит и от самих значений всех шести показателей.</p><p class="space-top">При сумме весов 10 вес 3 превратится в долю 3 / 10 = 0,3. Веса 30 и 10 дадут те же пропорции, что 3 и 1, если остальные веса увеличить в те же 10 раз.</p><p class="space-top">Вес 0 выключает влияние критерия на оценки VIKOR. Обязательные требования продолжают действовать. Все веса должны быть неотрицательными; хотя бы один — больше нуля.</p><p class="space-top">Для очень малых или больших чисел может использоваться короткая запись: например, 1e-6 означает 0,000001.</p></div></details></div>
+  </section>
+  <section class="card step-card strategy-card section-gap"><div class="form-section">
+    <span class="page-eyebrow">Шаг 2 · стратегия компромисса</span><h2>Как учитывать недостатки помещения</h2><p class="section-description">Параметр v — вес стратегии большинства критериев. Он задаёт баланс между суммарным взвешенным отклонением S и максимальным индивидуальным сожалением R — самым большим проигрышем по одному критерию с учётом его веса.</p>
+    <div class="field-grid">{% include 'selection/_field.html' with field=form.vikor_v %}</div>
+    <div class="info-callout"><strong>Для шести критериев: v = 7/12 ≈ 0,5833.</strong> Это исходное значение по формуле из книги. Нормированный S получает вес v, нормированный R — оставшуюся долю 1 − v. Можно сохранить значение по умолчанию.</div>
+    <p class="field-help space-top" data-vikor-strategy-output aria-live="polite"></p>
+    <details class="help-details disclosure"><summary>Что изменится при другом v</summary><div class="help-copy card-body prose"><dl class="definition-list wide"><dt>v = 1</dt><dd>Q учитывает только нормированный S: суммарное взвешенное отклонение по всем критериям.</dd><dt>v = 0</dt><dd>Q учитывает только нормированный R: самый большой взвешенный проигрыш по одному критерию.</dd><dt>v = 0,5</dt><dd>Обе нормированные оценки получают одинаковый вес.</dd></dl><p class="space-top">В книге исходное значение задаётся формулой v = (n + 1) / (2n). Здесь n = 6 — число критериев, включая критерии с нулевым весом. Поэтому v = 7/12. Для всех оценок S, R и Q меньшее значение лучше.</p></div></details>
+  </div></section>
+  <div class="form-actions sticky-actions section-gap"><div><strong>Сохраните условия выбора</strong><p class="small muted">На следующей странице можно проверить допущенные помещения и запустить расчёт.</p></div><button class="btn btn-primary" type="submit">Сохранить сценарий</button><a class="btn" href="{{ cancel_url }}">Отмена</a></div>
 </form>
 {% endblock %}

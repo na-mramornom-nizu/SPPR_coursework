@@ -6,6 +6,7 @@
   <a class="btn btn-primary" href="{% url 'selection:scenarios' %}">Открыть сценарии</a>
 </div>
 <section class="card">
+  <div class="tabs-note"><strong>История сохраняет исходные данные.</strong> Изменения помещений и сценариев не переписывают результат. Для нового сравнения откройте сценарий и снова нажмите «Рассчитать рейтинг». Оценки из разных расчётов напрямую не сравниваются.</div>
   {% if calculations %}
   <div class="table-wrap">
     <table>
@@ -13,7 +14,7 @@
       <tbody>
         {% for calculation in calculations %}
         <tr>
-          <td class="muted">№ {{ calculation.pk }}<span class="table-secondary">{% if calculation.is_vikor %}VIKOR{% else %}PROMETHEE II{% endif %}</span></td>
+          <td class="muted">№ {{ calculation.pk }}<span class="table-secondary">{% if calculation.is_vikor %}VIKOR{% else %}Архив · PROMETHEE II{% endif %}</span></td>
           <td><a class="table-title" href="{% url 'selection:result_detail' calculation.pk %}">{{ calculation.scenario_name }}</a><span class="table-secondary">{{ calculation.scenario_snapshot.city }}</span></td>
           <td class="nowrap">{{ calculation.created_at|date:'d.m.Y' }}<span class="table-secondary">{{ calculation.created_at|date:'H:i' }}</span></td>
           <td>{% if calculation.status == 'ready' %}<span class="status-text">Рейтинг готов</span>{% else %}<span class="status-text warning">Недостаточно вариантов</span>{% endif %}</td>

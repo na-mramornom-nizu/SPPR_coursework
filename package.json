@@ -1,0 +1,20 @@
+{
+  "name": "moy-punkt-ui",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Locally compiled styles, fonts and progressive Motion enhancements for Мой пункт.",
+  "scripts": {
+    "build": "npm run build:css && npm run build:js && npm run build:fonts",
+    "build:css": "tailwindcss -i ./frontend/styles.css -o ./static/selection/app.css --minify",
+    "build:js": "esbuild ./frontend/app.js --bundle --minify --format=iife --target=es2020 --legal-comments=linked --outfile=./static/selection/app.js",
+    "build:fonts": "node ./frontend/copy-fonts.mjs",
+    "watch:css": "tailwindcss -i ./frontend/styles.css -o ./static/selection/app.css --watch"
+  },
+  "devDependencies": {
+    "@fontsource-variable/manrope": "5.3.2",
+    "@tailwindcss/cli": "4.3.5",
+    "esbuild": "0.28.2",
+    "motion": "15.0.2",
+    "tailwindcss": "4.3.5"
+  }
+}

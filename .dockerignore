@@ -5,3 +5,4 @@ __pycache__
 staticfiles
 output
 *.log
+node_modules

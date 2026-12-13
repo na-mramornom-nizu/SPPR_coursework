@@ -2,10 +2,15 @@
 {% block title %}Вход{% endblock %}
 {% block content %}
 <div class="auth-layout">
+  <aside class="auth-aside">
   <div class="auth-identity">
   <a class="brand auth-brand" href="{% url 'login' %}"><svg class="brand-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="10" r="2.5" stroke="currentColor" stroke-width="1.5"/></svg><span>Мой пункт</span></a>
     <p class="auth-tagline">Подбор и сравнение помещений для ПВЗ.</p>
   </div>
+  <div class="auth-intro"><span class="eyebrow">Решение начинается со сравнения</span><h2>Выберите место<br>для своего пункта.</h2><p>Стоимость, окружение и удобство входа — в одном понятном сравнении.</p></div>
+  <ol class="auth-flow" aria-label="Как работает выбор"><li class="auth-flow-step"><span class="step-number">01</span><div><strong>Добавьте помещения</strong><p>Адреса, стоимость и шесть показателей.</p></div></li><li class="auth-flow-step"><span class="step-number">02</span><div><strong>Задайте свои приоритеты</strong><p>Обязательные требования и важность критериев.</p></div></li><li class="auth-flow-step"><span class="step-number">03</span><div><strong>Получите рекомендацию</strong><p>VIKOR объяснит выбор одного или нескольких вариантов.</p></div></li></ol>
+  <a class="text-link" href="{% url 'selection:guide' %}">Как устроен выбор <span aria-hidden="true">↗</span></a>
+  </aside>
   <section class="auth-panel" aria-labelledby="auth-title">
     <h1 id="auth-title">Вход</h1>
     <form method="post">

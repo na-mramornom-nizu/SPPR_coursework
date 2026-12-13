@@ -5,6 +5,7 @@ from . import views
 app_name = "selection"
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
+    path("guide/", views.guide, name="guide"),
     path("accounts/register/", views.register, name="register"),
     path("premises/", views.premises, name="premises"),
     path("premises/new/", views.premise_form, name="premise_create"),

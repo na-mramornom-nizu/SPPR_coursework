@@ -11,10 +11,10 @@
   <section class="preview-section" aria-label="Показатели помещения">
     <h3>Окружение и доступность</h3>
     <dl class="preview-grid">
-      <div><dt>Поток в день</dt><dd><span data-preview-value="footfall">{{ premise.footfall|floatformat:'0g' }}</span> чел.</dd></div>
-      <div><dt>Население рядом</dt><dd><span data-preview-value="population">{{ premise.population|floatformat:'0g' }}</span> чел.</dd></div>
-      <div><dt>ПВЗ рядом</dt><dd data-preview-value="competitors">{{ premise.competitors }}</dd></div>
-      <div><dt>Доступность входа</dt><dd><span data-preview-value="accessibility">{{ premise.accessibility }}</span> из 5</dd></div>
+      <div><dt>Пешеходный поток</dt><dd><span data-preview-value="footfall">{{ premise.footfall|floatformat:'0g' }}</span> чел./день</dd></div>
+      <div><dt>Население в зоне доступности</dt><dd><span data-preview-value="population">{{ premise.population|floatformat:'0g' }}</span> чел.</dd></div>
+      <div><dt>Конкурирующие ПВЗ</dt><dd data-preview-value="competitors">{{ premise.competitors }}</dd></div>
+      <div><dt>Удобство входа</dt><dd><span data-preview-value="accessibility">{{ premise.accessibility }}</span> из 5</dd></div>
     </dl>
   </section>
   <p class="small muted space-top">Оценка от <span data-preview-value="observed_on">{{ premise.observed_on|date:'d.m.Y' }}</span></p>
